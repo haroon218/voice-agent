@@ -13,16 +13,16 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert
 from voiceagent.llm import LLM; from voiceagent.kb import Knowledge, Embedder; from voiceagent.learn import learn_fact, english_questions, learn_words, learn_names, read_document, tidy_document, to_facts
 from voiceagent.text import is_urdu, numbers
 A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-A.add_argument("id"); A.add_argument("--company"); A.add_argument("--company-ur"); A.add_argument("--facts", nargs="+", help="one or more files"); A.add_argument("--voice", default="sana", choices=("sana", "hina", "omar")); A.add_argument("--number", default="")
+A.add_argument("id"); A.add_argument("--company"); A.add_argument("--company-ur"); A.add_argument("--facts", nargs="+", help="one or more files"); A.add_argument("--voice", default="noor", choices=("noor", "bilal", "sana", "hina", "omar")); A.add_argument("--number", default="")
 A.add_argument("--name", default="Sana"); A.add_argument("--name-ur", default="ثنا"); A.add_argument("--url", default="http://127.0.0.1:8090"); A.add_argument("--again", action="store_true", help="learn every fact again")
 
 
 def new(a):
     if not (a.company and a.facts): sys.exit(f"No company called {a.id}. To create it, give --company and --facts.")
-    ur = a.company_ur or a.company; man = a.voice == "omar"
+    ur = a.company_ur or a.company; man = a.voice in ("omar", "bilal")
     if man and a.name == "Sana": a.name, a.name_ur = "Omar", "عمر"
     c = dict(id=a.id, tenant=a.id, numbers=[a.number] if a.number else [], company=dict(ur=ur, en=a.company), persona=dict(name=dict(ur=a.name_ur, en=a.name), gender="male" if man else "female"), languages=["ur", "en"], default_language="ur",
-             voices=dict(ur=a.voice, en=a.voice), timezone="Asia/Karachi", knowledge=[f"config/knowledge/{a.id}.md"], transfer=dict(context="agents", extension="2000"),
+             voices=dict(ur=a.voice, en={"noor": "sana", "bilal": "omar"}.get(a.voice, a.voice)), timezone="Asia/Karachi", knowledge=[f"config/knowledge/{a.id}.md"], transfer=dict(context="agents", extension="2000"),
              greeting=dict(ur=f"السلام علیکم، {ur} سے {a.name_ur} بات کر {'رہا' if man else 'رہی'} ہوں۔ جی بتائیں، میں آپ کی کیا مدد کر {'سکتا' if man else 'سکتی'} ہوں؟", en=f"Hello, this is {a.name} from {a.company}. How can I help you?"))
     yaml.safe_dump(c, open(f"{R}/config/agents/{a.id}.yaml", "w", encoding="utf8"), allow_unicode=True, sort_keys=False, width=1000)
 

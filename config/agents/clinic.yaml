@@ -7,7 +7,7 @@ persona: {name: {ur: ثنا, en: Sana}, gender: female}
 persona_note: Speak like a courteous Pakistani receptionist.
 languages: [ur, en]
 default_language: ur
-voices: {ur: sana, en: sana}
+voices: {ur: noor, en: sana}
 timezone: Asia/Karachi
 hours: {mon-sat: "09:00-20:00"}
 knowledge: [config/knowledge/clinic.md]

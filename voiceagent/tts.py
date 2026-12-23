@@ -80,7 +80,7 @@ class Native:
         f = f"{os.path.dirname(VOICES)}/marks_{name}.txt"; self.marks = dict(l.rstrip("\n").split("\t") for l in open(f, encoding="utf8") if "\t" in l) if os.path.exists(f) else {}  # words it misreads, with vowel marks
 
     def read(self, text):
-        t = re.sub("[A-Za-z][A-Za-z']*", lambda m: urdu_letters(m[0]), text); t = re.sub("[آ-ےئؤأۂۃ\u0610-\u065f\u0670]+", lambda m: self.marks.get(m[0], m[0]), t); t = re.sub(r"\s+", " ", t).strip(); return t + ("" if t[-1:] in "۔؟!،" else "۔")
+        t = re.sub("[A-Za-z][A-Za-z']*", lambda m: urdu_letters(m[0]), text); t = re.sub("وعلیکم السلام|[آ-ےئؤأۂۃ\u0610-\u065f\u0670]+", lambda m: self.marks.get(m[0], m[0]), t); t = re.sub(r"\s+", " ", t).strip(); return t + ("" if t[-1:] in "۔؟!،" else "۔")
 
     def say(self, text):
         t = self.read(text)

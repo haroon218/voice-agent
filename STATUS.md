@@ -77,6 +77,15 @@ Real recordings at telephone quality (FLEURS): 14.0% of Urdu words wrong, 6.7% o
 ## Earlier version, not yet repeated on this one
 Conversations with bookings 44 of 44; web interface 16 of 16; Asterisk 20.6 over SIP 22 of 22 turns.
 
+## Urdu pronunciation (100 sentences, letters heard differently by a recognizer; lower is better, some errors are the recognizer's own)
+| Voice | Urdu recognizer | Sound-level recognizer |
+|---|---|---|
+| `noor` before word fixes | 4.0% | 6.0% |
+| `noor` after | 2.7% | 4.9% |
+
+These sentences contain words that were tuned, and about ten more words were changed after this measurement. Of 1,046 words `noor` was not heard to say
+exactly right, the mean error fell from 0.27 to 0.17. Around 250 are still doubtful, many of them short words the recognizer mishears alone.
+
 ## Known limits
 - Most misses are words misheard on the line, after which the agent says it does not know and offers a person.
 - No speech or language model was retrained: that needs a GPU and recorded, transcribed calls.

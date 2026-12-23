@@ -65,6 +65,12 @@ exist, the agent asks once to repeat (`misheard`). Before anything else, `repair
    echo and subtracts it (`_fit`, `_learn_echo`, `_cancel`); an echo path is believed only if it predicts sound it was not made from.
    Background voices are told apart by loudness. Change these only with `tests/interrupt_sim.py` at LOUD=1, 0.3 and 0.12.
 
+12. **Pronunciation**: the owner heard wrong Urdu words. The old word list was wrong for 361 of 2,088 everyday words, so
+   `build_urdu_core.py` now holds about 3,100 by hand, checked against 15,474 real recordings (Common Voice Urdu, CC0) with
+   `learn_from_speech_*.py`. The owner chose `noor`, a voice trained on Urdu (`tts.Native`). It guesses unwritten short vowels, so
+   2,358 words were spoken and heard by a sound-level recognizer, and about 400 are respelled in `config/marks_noor.txt`. No voice was retrained.
+   Test a respelling in several sentences, not alone: "سوَری" was right alone and wrong in 3 of 4 sentences.
+
 ## Files
 | Path | Purpose |
 |---|---|
@@ -79,6 +85,9 @@ exist, the agent asks once to repeat (`misheard`). Before anything else, `repair
 | `voiceagent/server.py`, `transports/` | HTTP, WebSocket, Asterisk ARI, AudioSocket |
 | `config/agents`, `knowledge`, `answers` | One company each: settings, facts, learned answers |
 | `config/ur2hi*.txt/.tsv` | Pronunciation. `_fixed` is by hand and wins, `_learned` is written by the learner |
+| `config/ur2hi_core.txt` | Everyday words, highest priority; made by `scripts/build_urdu_core.py`, edit that and run it |
+| `config/marks_noor.txt` | Words the voice `noor` misreads, with vowel marks (`scripts/spell_marks.py` writes them) |
+| `voiceagent/page.html` | The page with the Call button; `tests/page.js` calls it in a real browser |
 | `config/voices/*.npz` | Our own voices: `sana`, `hina` (female), `omar` (male) |
 | `tests/niches/` | 200 businesses, 1000 facts, 600 questions, and the tests that use them |
 

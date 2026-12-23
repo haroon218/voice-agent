@@ -34,6 +34,9 @@ scripts/download_models.sh
 scripts/llm.sh &                 # language model
 python -m voiceagent.server      # wait for READY
 ```
+Or all of that with one command: `scripts/start.sh [company]`. Then open http://localhost:8080, press **Call** and talk (headphones are best).
+The page works on the same computer; from another one the browser needs https for the microphone.
+
 Or: `docker build -t voiceagent . && docker run --network host -v ./models:/app/models -v ./data:/app/data voiceagent`
 (run the download script first).
 
@@ -41,7 +44,7 @@ Or: `docker build -t voiceagent . && docker run --network host -v ./models:/app/
 Give it any document: text, Word (.docx), PDF, a saved web page, or a simple list. English, Urdu or both. Nothing in the code changes
 from one business to the next.
 ```
-python scripts/learn.py myshop --company "My Shop" --company-ur "مائی شاپ" --facts info.pdf prices.docx --voice sana --number 1000
+python scripts/learn.py myshop --company "My Shop" --company-ur "مائی شاپ" --facts info.pdf prices.docx --voice noor --number 1000
 ```
 (the language model must be running). This takes three steps, about 10 to 15 seconds per fact on 4 cores:
 1. The document becomes single facts in `config/knowledge/<id>.md`. **Check this file.** The agent knows only what is in it. Numbers
@@ -65,7 +68,10 @@ Emails, web addresses and phone numbers are copied letter by letter by code, not
 English letters in the Urdu answers and are pronounced from an English dictionary. A long document takes time: 20 pages gave about 250
 facts and needed about an hour on 4 cores, once. Test any company with a file of questions: `tests/qa_file.py`.
 
-Voices: `sana` and `hina` (female), `omar` (male). They are our own mixes, not copies of real people.
+Urdu voices trained on Urdu: `noor` (female), `bilal` (male). They read Urdu letters directly and speak Urdu only, so pair them:
+`voices: {ur: noor, en: sana}` (`learn.py --voice noor` does this). If `noor` says a word wrong, add it to `config/marks_noor.txt` with its vowel marks and restart.
+
+Voices for both languages: `sana` and `hina` (female), `omar` (male). They are our own mixes, not copies of real people.
 
 ### Optional: actions
 Most businesses need none. To let the agent do things, add `tools:` as in `config/agents/clinic.yaml` (bookings) or `isp.yaml`
@@ -87,7 +93,9 @@ the `success` sentence (`{ticket}` as an amount, `{ticket:digits}` digit by digi
 - Licences to settle: `ggm.gguf` was partly trained on broadcast audio; `gg.gguf` is the version its author calls
   rights-clear (set `stt: {urdu: gg.gguf}`, about 1 point less accurate). The main voice model, Supertonic 3, is under
   OpenRAIL-M: commercial use is allowed, and you must pass its use restrictions on to your customers (for example, no
-  impersonation; see `models/supertonic/LICENSE`). The Piper fallback voices for Urdu state no clear commercial rights, so do
+  impersonation; see `models/supertonic/LICENSE`). `noor` and `bilal` are
+  Matcha-TTS models by AhsanTalal and the sound stage is `BSC-LT/vocos-mel-22khz`, all Apache 2.0; the recordings behind `noor` are not
+  named by its author, those behind `bilal` are, so `bilal` is the safer one to sell. The Piper fallback voices for Urdu state no clear commercial rights, so do
   not use them for customers. The pronunciation list `config/ur2hi.tsv` is built from AI4Bharat Aksharantar and wordfreq
   (CC BY-SA 4.0): credit them and share changes to that file under the same licence. The `piper-tts` package is GPL-3: hosting it is fine, but giving
   the program to customers brings source-code duties. This is not legal advice.

@@ -14,7 +14,7 @@ languages:
 - en
 default_language: ur
 voices:
-  ur: omar
+  ur: bilal
   en: omar
 timezone: Asia/Karachi
 knowledge:

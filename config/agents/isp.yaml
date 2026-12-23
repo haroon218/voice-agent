@@ -5,7 +5,7 @@ company: {ur: "نیا نیٹ", en: NayaNet}
 persona: {name: {ur: "ثنا", en: Sana}, gender: female}
 languages: [ur, en]
 default_language: ur
-voices: {ur: sana, en: sana}
+voices: {ur: noor, en: sana}
 timezone: Asia/Karachi
 knowledge: [config/knowledge/isp.md]
 transfer: {context: agents, extension: "2001"}

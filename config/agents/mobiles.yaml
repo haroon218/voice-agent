@@ -14,7 +14,7 @@ languages:
 - en
 default_language: ur
 voices:
-  ur: sana
+  ur: noor
   en: sana
 timezone: Asia/Karachi
 knowledge:
