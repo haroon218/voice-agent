@@ -129,10 +129,12 @@ def web_app(app):
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s"); cfg = yaml.safe_load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "config/server.yaml")))
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True); app = App(cfg); await asyncio.to_thread(app.warm)
+    big = next((a for a in app.agents.values() if len(a.kb.facts) > 60), None)
+    if big: await big.pick("hello there you")  # its slot reads the short instructions now, not during the first call
     for i, a in enumerate(app.agents.values()):  # read every company's instructions once and keep them ready
         import hashlib; h = hashlib.sha1((a.system + app.cfg["llm"].get("model", "e4")).encode()).hexdigest()[:10]; a.saved = f"{a.id}-{h}.bin"
         if await app.llm.slot(0, "restore", a.saved): continue
-        await app.llm.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=0, max_tokens=1, wait=180); await app.llm.slot(0, "save", a.saved)
+        await app.llm.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=0, max_tokens=1, wait=900); await app.llm.slot(0, "save", a.saved)
     for e in app.engines.values(): e.loaded = {}
     run = web.AppRunner(web_app(app)); await run.setup(); await web.TCPSite(run, cfg.get("host", "127.0.0.1"), cfg.get("port", 8080)).start()
     a = cfg.get("audiosocket", {}); await audiosocket.serve(app, a.get("host", "127.0.0.1"), a.get("port", 9092))

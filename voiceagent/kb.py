@@ -21,7 +21,7 @@ _W = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "
 
 class Knowledge:
     w = json.load(open(_W)) if os.path.exists(_W) else None
-    FULL = 150  # facts; up to here the model keeps all of them ready, above this we search
+    FULL = 450  # facts; up to here the model keeps all of them ready, above this we search
 
     def __init__(self, paths, embed=None):
         self.facts, head = [], ""
@@ -78,9 +78,18 @@ class Knowledge:
     def sure(self, q):
         """The fact that surely answers q, or None. Weights come from scripts/train_match.py."""
         if self.w is None or len(self.facts) < 2: return None
-        i, x = self.traits(q); return i if not x[8] and float(np.dot(self.w["w"], x[:8]) + self.w["b"]) > self.w["at"] else None
+        i, x = self.traits(q)
+        if len(self.facts) > 60 and max(x[1], x[3]) < 0.015: return None  # a large company has many similar facts: let the model choose between close ones
+        return i if not x[8] and float(np.dot(self.w["w"], x[:8]) + self.w["b"]) > self.w["at"] else None
 
-    def block(self, ids): return "\n".join(f"[{i + 1}] {self.facts[i][0]}: {self.facts[i][1]}" for i in ids)
+    def block(self, ids):
+        if len(self.facts) > 60 and len(ids) == len(self.facts):  # many facts: each heading once, so that everything fits in the model's memory
+            out, h = [], None
+            for i in ids:
+                if self.facts[i][0] != h: h = self.facts[i][0]; out.append(f"# {h}")
+                out.append(f"[{i + 1}] {self.facts[i][1]}")
+            return "\n".join(out)
+        return "\n".join(f"[{i + 1}] {self.facts[i][0]}: {self.facts[i][1]}" for i in ids)
 
 
 class Embedder:

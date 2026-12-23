@@ -1,13 +1,15 @@
 """Ask a company's agent a file of questions: python tests/qa_file.py <company id> <questions.tsv> [part/parts]
 Each line: question <tab> words the answer must contain (a|b|c), with UNKNOWN when "I don't know" is right (alone or as one of the choices)."""
-import os, sys, asyncio, time, re; R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R)
+import os, sys, asyncio, hashlib, time, re; R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R)
 from voiceagent.llm import LLM; from voiceagent.kb import Embedder; from voiceagent.brain import *; from voiceagent.store import Store
 
 
 async def main(id, file, part="1/1"):
     i, n = map(int, part.split("/")); l = LLM(); a = Agent(f"{R}/config/agents/{id}.yaml", Store(), l, Embedder(R + "/models/e5"), R); k = i - 1
     Q = [x.rstrip("\n").split("\t") for x in open(file, encoding="utf8") if "\t" in x][k::n]; ok = known = kok = 0; T = []; F = []
-    await l.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=k, max_tokens=1, wait=240)
+    f = f"qa-{id}-{hashlib.md5(a.system.encode()).hexdigest()[:8]}.bin"; t = time.time()
+    if not await l.slot(k, "restore", f): await l.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=k, max_tokens=1, wait=600); await l.slot(k, "save", f)
+    print(f"instructions and facts ready after {time.time() - t:.0f} s", flush=True)
     for q, want in Q:
         s, _ = a.start(f"q{time.time()}", "", slot=k); t = time.time(); first = None; out = []; un = False
         async for x in a.turn(s, q, "ur" if is_urdu(q) else "en"):

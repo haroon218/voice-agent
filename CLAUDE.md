@@ -56,6 +56,10 @@ exist, the agent asks once to repeat (`misheard`). Before anything else, `repair
    fact, and get their sound from an English dictionary (`urdu.english`); contacts are never written by the model; the document's agent
    rules go to `rules:`; `type: save` tools; `tests/qa_file.py`. Client data stays out of this public repository (`.gitignore`).
 
+10. **Large companies** (more than 60 facts): `Agent.pick` shows the model only the question and the 6 closest facts, in a slot of its own
+   (the last one; `llm.sh` starts one more than the calls). This replaced two slower steps and found far more: 44 of 52 against 17 of 26.
+   All facts stay in the main prompt up to 450. `pricing` answers any price question of a business that works by quote.
+
 ## Files
 | Path | Purpose |
 |---|---|

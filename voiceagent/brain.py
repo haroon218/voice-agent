@@ -1,5 +1,5 @@
 """Conversation logic. The model chooses a route and phrases answers; code owns facts, numbers, tools and confirmations."""
-import re, functools, json, copy, asyncio, datetime as dt, zoneinfo, aiohttp, yaml, os
+import re, collections, functools, json, copy, asyncio, datetime as dt, zoneinfo, aiohttp, yaml, os
 from difflib import SequenceMatcher
 from dataclasses import dataclass, field
 from . import slots as S
@@ -37,7 +37,7 @@ MALE += [(re.compile(a), b) for a, b in ((r"\bچاہتی\b", "چاہتا"), (r"\
 def male(t):
     for a, b in MALE: t = a.sub(b, t)
     return t
-ROBOT = re.compile(r"روبوٹ|\bai\b|اے آئی|مشین (بول|سے بات)|ریکارڈنگ (بول|چل|ہے)|اصلی (انسان|بندی|لڑکی)|\b(robot|a machine|a bot|real person|recording)\b")
+ROBOT = re.compile(r"روبوٹ|\b(are|r) you (an? )?(ai|bot)\b|(آپ|تم|یہ) (کوئی |ایک )?(اے آئی|ai) (ہیں|ہو|ہے|سے بات|بول)|(اے آئی|ai) (بول رہ|سے بات)|مشین (بول|سے بات)|ریکارڈنگ (بول|چل|ہے)|اصلی (انسان|بندی|لڑکی)|\b(robot|a machine|a bot|real person|recording)\b")
 THANKS = re.compile(r"((بہت|آپ کا|جی|اچھا|ٹھیک ہے|اوکے|چلیں) ?)*(شکریہ|مہربانی|تھینک یو|تھینکس)( جی| آپ کا)?|(ok(ay)? |great |alright )?(thank you|thanks)( so much| very much| a lot)?|shukriya")
 HOW = re.compile(r"((آپ|جی|اور) ?)*(کیسے|کیسی) ہ(یں|و)( آپ)?|کیا حال ہے( آپ کا)?|how are you( doing)?( today)?")
 GRAMMAR = r'''root ::= answer | chat | tool | "UNKNOWN" | "HUMAN" | "UNCLEAR" | "BYE"
@@ -52,10 +52,10 @@ GREET = re.compile(r"(as+ala+i?m?u?|asalai?|as ?salam|salam) ?(o |u )?(a?lai?kum
 CONTEXT = re.compile(r"\b(اور|ان|اس|یہ|وہ|انہیں|اسے|پھر|and|it|that|this|he|she|they|his|her|their|then|there)\b")
 # What kind of value a question asks for, and what the fact must then contain
 ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
-    (r"کتنے (روپے|پیسے)|قیمت|کرایہ(?! نام)|چارجز|فیس کتنی|پیسے (لگ|دین)|\bprice\b|\bcost\b|\bfee\b|kitne (ka|ki|paise)|how much (is|does|are|for|will|do)", r"rupee|free|percent|charge|price|instal"),
+    (r"کتنے (روپے|پیسے)|قیمت|کرایہ(?! نام)|چارجز|فیس کتنی|پیسے (لگ|دین)|\bprice\b|\bcost\b|\bfee\b|kitne (ka|ki|paise)|how much (is|does|are|for|will|do)", r"rupee|free|percent|charge|pric|instal|proposal|quot|\brates?\b|dollar"),
     (r"کتنے بجے|کس وقت|what time|kitne baje", r"\bam\b|\bpm\b|noon|night|hour|minute"), (r"کتنے دن|کتنی دیر|کتنا (وقت|ٹائم)|how long", r"day|hour|minute|month|week|year"),
     (r"\bلیٹر\b|litre|liter", r"litre"), (r"کتنے (کلو|کے جی)|how (heavy|many kilos)", r"kg|kilo"), (r"کتنے مہینے|کتنے ماہ", r"month|year"), (r"\bرنگ\b|colou?r", r"colou?r|black|white|blue|red|green|grey|silver"),
-    (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
+    (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"سی ای او|مالک|\bceo\b|\bowner\b|founder|director|ڈائریکٹر", r"\bceo\b|\bown(er|s|ed)\b|founder|director|chief"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
 NOINFO = re.compile(r"(معلومات|ذکر|تفصیل|بتایا).{0,18}(نہیں|دستیاب نہ)|not (mentioned|specified|provided|listed|stated)|no information|don.t have (that )?info")
 NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up to|minimum|within|between|\bto\b", re.I)
 BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
@@ -97,7 +97,9 @@ class Agent:
         p = os.path.join(root, "config/answers", self.id + ".yaml"); by = {o["fact"]: o for o in yaml.safe_load(open(p, encoding="utf8"))} if os.path.exists(p) else {}
         self.cards = [by.get(f, {}) for _, f in self.kb.facts]  # prepared, reviewed answers
         self.kb.add_answers(self.cards); self.words = {w for x in self.kb.allw for w in x if is_urdu(w)}; self.learned = any(c_.get("questions") for c_ in self.cards)
-        self.quick = {(("ur" if is_urdu(q) else "en"), norm(q)): i for i, c_ in enumerate(self.cards) for q in c_.get("questions", [])}  # known question -> fact; repeats of a clear question need no model
+        self.pick_slot = None
+        many = collections.Counter(norm(q) for c_ in self.cards for q in {norm(q): q for q in c_.get("questions", [])}.values())  # a question prepared for several facts is not clear: the model chooses
+        self.quick = {(("ur" if is_urdu(q) else "en"), norm(q)): i for i, c_ in enumerate(self.cards) for q in c_.get("questions", []) if many[norm(q)] == 1}  # known question -> fact; repeats of a clear question need no model
         self.tz = zoneinfo.ZoneInfo(c.get("timezone", "Asia/Karachi")); self.now = lambda: dt.datetime.now(self.tz)
         self.grammar = GRAMMAR % " | ".join(f'"{n}"' for n in self.tools) if self.tools else GRAMMAR.replace("| tool ", "").replace('tool ::= "TOOL " (%s)\n', "")
         self.second = 'root ::= "ANSWER [" num ("," num){0,1} "] " text | "UNKNOWN"\n' + "\n".join(GRAMMAR.split("\n")[-2:])
@@ -217,17 +219,54 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             handled = False
             async for a in self._form(s, text, l, ready, yn): handled = True; yield a
             if handled: return
-        async for a in self._model(s, text, l, ready): yield a
+        known = None
+        if self.picks(s, text):  # a large company: a quick look at the closest facts first
+            known = await self.pick(text); i = known if known is None or known >= 0 else None; i = self.pricing(text) if i is None and known != -2 else i
+            if i is not None and self.cards[i].get(l):
+                s.told.append(i); s.raw = f"ANSWER [{i + 1}] "; s.topics.append(text); yield Say(self.cards[i][l], l, f"card-{self.id}-{i}"); return
+        async for a in self._model(s, text, l, ready, sure_unknown=known == -1): yield a
 
     def instant(self, s, text, l):
         """The fact that clearly answers this question, found without the language model; None when not sure."""
         if s.form or s.pending: return None
-        text = self.repair(text); n = norm(text); i = self.quick.get((l, n))
+        text = self.repair(text); n = norm(text); i = self.quick.get((l, n)); i = self.contact(n) if i is None else i
         if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(n)) and self.kb.embed and self.learned: 
             if s.memo[0] != n: s.memo = (n, self.kb.sure(text))
             i = s.memo[1]
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
+
+    PICK = """A caller asks a company a question. Below it are a few numbered facts of the company. Output the number of the fact that answers the question, or 0 if none does.
+A fact also answers when it says no, gives a limit, or shows that the thing is offered: "do you make games" is answered by "Mobile games are developed for iOS". "Do you have jobs" is answered by a fact naming an opening.
+0 when the facts are only about a similar thing, or lack the detail asked for: a name, an amount, another city or country, something the company does not mention. 0 also when the caller wants a promise about their own case.
+If several fit, choose the one that answers most directly."""
+
+    def picks(self, s, text): return len(self.kb.facts) > 60 and self.kb.embed and hasattr(self.llm, "slots") and len(norm(text).split()) >= 3 and self.alone(s, text)
+
+    async def pick(self, text, n=6):
+        """The one of the closest facts that answers, by a short question in its own model slot (the last one). -1: none does. -2: the caller wants something done."""
+        if self.pick_slot is None: self.pick_slot = await self.llm.slots() - 1
+        near = await asyncio.to_thread(self.kb.search, text, n); y = self.PICK + (f"\nOutput 9 only if the caller asks for one of these actions: {'; '.join(t['description'] for t in self.tools.values())}" if self.tools else "")
+        r = await self.llm.text([{"role": "system", "content": y}, {"role": "user", "content": f"Question: {text}\n" + "\n".join(f"{k + 1}. {self.kb.facts[i][1]}" for k, i in enumerate(near))}], slot=self.pick_slot, grammar=f"root ::= [0-{n}]" + (' | "9"' if self.tools else ""), max_tokens=2)
+        if r == "9": return -2
+        i = near[int(r) - 1] if r in map(str, range(1, n + 1)) else -1
+        return -1 if i >= 0 and any(q.search(norm(text)) and not v.search(self.kb.facts[i][1]) for q, v in ASKS) else i
+
+    def contact(self, n):
+        """"What is your email / website?" when the company has exactly one."""
+        if len(n.split()) > 9 or not re.search(r"کیا ہے|بتا|دے د|دیجیے|چاہیے|what|give|tell|have", n): return None
+        for ask, got in ((r"ای میل|\be ?mail\b", r"[\w.+-]+@[\w.-]+\w"), (r"(آپ کی|کمپنی کی|اپنی) ویب سائٹ (کیا|کا|بتا|کون)|your website( address)?$", r"https?://[\w.-]+/?(?=[.\s]|$)")):
+            if re.search(ask, n):
+                hit = [(i, m) for i, (_, f) in enumerate(self.kb.facts) for m in re.findall(got, f)]
+                if hit and len({m.lower().rstrip("/") for _, m in hit}) == 1: return min((i for i, _ in hit), key=lambda i: len(self.kb.facts[i][1]))
+        return None
+
+    def pricing(self, text):
+        """Businesses that price by quote: any price question gets that answer, never a bare "I don't know"."""
+        if not ASKS[0][0].search(norm(text)): return None
+        L = [i for i, (_, f) in enumerate(self.kb.facts) if re.search(r"pric\w+ (is|are|depends?)|\bpriced\b|(proposal|quot\w+) .*(pric|cost)|pric\w+.*(proposal|quot)", f, re.I) and not re.search(r"\d{3}", f)]
+        words = [w for w in norm(text).split() if len(w) > 2 and w not in COMMON and not BARE.fullmatch(w)]
+        return max(L, key=lambda i: (sum(any(w[:5] == h[:5] for h in self.kb.allw[i]) for w in words), "depend" in self.kb.facts[i][1]), default=None)
 
     def odd(self, text):
         """Words that exist neither in the dictionary nor in this company's knowledge: probably misheard."""
@@ -272,7 +311,8 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
     def _check(self, reply, cited, s, text, l):
         """Reasons to reject a reply before it is spoken."""
         if re.search("[\u0900-\u0dff\u0400-\u04ff\u4e00-\u9fff]", reply): return "wrong script"
-        if (l == "ur") != is_urdu(reply): return "wrong language"
+        names = " ".join(self.kb.facts[i][1] for i in cited).lower()
+        if (l == "ur") != is_urdu(reply) and not (l == "ur" and all(w in names for w in re.findall("[a-z]+", reply.lower()))): return "wrong language"  # part of a list of names (React, Angular) has no Urdu word
         if CLAIM.search(reply): return "claims an action"
         if NOINFO.search(norm(reply)): return "says it does not know"
         ok = set().union(*[self.kb.nums[i] for i in cited]) if cited else set()
@@ -285,7 +325,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             if re.sub(r"\D", "", ph) not in re.sub(r"\D", "", " ".join(self.kb.facts[i][1] for i in cited)): return "phone number not in facts"
         return ""
 
-    async def _model(self, s, text, l, ready, depth=0, in_form=False, passed=None):
+    async def _model(self, s, text, l, ready, depth=0, in_form=False, passed=None, sure_unknown=False):
         m, ids = self._messages(s, text, l); s.sent = m[-1]["content"]; buf = ""; route = None; cited = []; spoke = False; bad = ""; doubt = False
         gen = self.llm.stream(m, slot=s.slot, grammar=self.grammar)
         async for d in gen:
@@ -343,7 +383,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
         elif w[0] == "BYE": yield self.ph("bye", l); await ready(); yield Hangup()
         elif w[0] == "UNCLEAR": yield self.ph("unclear", l)
         else:
-            if len(norm(text).split()) >= 3:  # before saying "I don't know", look again at the closest facts only
+            if len(norm(text).split()) >= 3 and not sure_unknown:  # before saying "I don't know", look again at the closest facts only
                 async for a in self._second(s, m, text, l): yield a
             else: s.pending = "transfer?"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l)
 
@@ -374,6 +414,8 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
                 if t:
                     if pick: s.told.append(cited[0])
                     s.raw = f"ANSWER [{k[1]}] "; s.topics.append(text); yield Say(t, l, f"card-{self.id}-{cited[0]}" if pick else ""); return
+        i = self.pricing(text)
+        if i is not None and self.cards[i].get(l): s.raw = f"ANSWER [{i + 1}] "; s.topics.append(text); yield Say(self.cards[i][l], l, f"card-{self.id}-{i}"); return
         if self.misheard(s, text): s.raw = "UNCLEAR"; yield self.ph("unclear", l); return
         s.pending = "transfer?"; s.raw = "UNKNOWN"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l)
 

@@ -69,6 +69,7 @@ def numbers(s: str) -> list[int]:
         if cur is not None or total: out.append(total + (cur or 0))
         total, cur, last = 0, None, None
     s = re.sub(r"\bاسی (?!ہزار|لاکھ|سو|روپے|فیصد|کلو|سال|منٹ|دن (?:کی|کے|میں|بعد))", "", norm(s))  # "اسی دن" is "the same day", not eighty
+    s = re.sub(r"\bبہتر (?!ہزار|لاکھ|سو |روپے|فیصد|کلو|سال|منٹ|گھنٹ|دن)", "", s + " ")  # "better", hardly ever seventy-two
     for w in norm(s).split():
         if w.isdigit():
             if cur is not None and not (last == "m"): flush()
@@ -180,7 +181,7 @@ def speakable(s: str, lang: str, lexicon: dict | None = None) -> str:
     return re.sub(r"\s+([،۔؟,.?!])", r"\1", re.sub(r"\s+", " ", s)).strip()
 
 
-CLAUSE = re.compile(r"(.+?[۔؟!?]|.+?[.](?=\s|$)|.{18,}?[،,;:](?=\s))", re.S)
+CLAUSE = re.compile(r"(.+?[۔؟!?]|.+?[.](?=\s)|.{18,}?[،,;:](?=\s))", re.S)
 
 
 def split_clause(buf: str):

@@ -53,6 +53,7 @@ def problem(fact, ur, last=False):
     a, b = nums(re.sub(r"\bdo\b", "", re.sub(r"([\d:]+) ?(am|pm|noon)", r"\1", fact), flags=re.I)), nums(ur)  # "do" is Roman Urdu for two
     a |= {int(x) for x in re.findall(r"\d+", fact)} | {int(x) * 100000 for x in re.findall(r"(\d+) million", fact)} | {int(x) * 10 for x in re.findall(r"(\d+) million", fact)}  # 5th, 70cc; 5 million is 50 lakh
     a |= {n for w, n in {"twice": 2, "double": 2, "both": 2, "half": 50, "free for life": 0}.items() if w in fact}
+    if re.search(r"\bor\b", fact): a |= {2}  # "two ways: this or that"
     if b - a - {x % 12 for x in a} - {x * 100 for x in a}: return f"numbers added: {sorted(b - a)}"
     a = nums(re.sub(r"\bdo\b|\d+ million", "", re.sub(r"([\d:]+) ?(am|pm|noon)", r"\1", fact), flags=re.I))  # the fact's own numbers must all be said
     if a - b and len(a - b) > (1 if re.search("two|three|five|six|seven|eight|half|double|twice|both|million|\\d(cc|st|nd|rd|th)", fact) else 0): return f"numbers missing: {sorted(a - b)}"
@@ -63,12 +64,12 @@ def parse(r):
     o = {k: (m[1].strip() if (m := re.search(rf"^{k}: *(.+)$", r, re.M)) else "") for k in ("UR", "EN", "Q")}
     for k, v in SPELL.items(): o["UR"] = re.sub(rf"(?<![A-Za-z]){k}(?![A-Za-z])", v, o["UR"])
     o["UR"] = tidy(o["UR"])
-    return re.sub(r"(?<!چیک )(?<!بیک )(?<!پک )(?<!میک )(?<!سیٹ )(?<!اسٹارٹ )(?<!سٹارٹ )\bاپ\b(?! ?(گریڈ|ڈیٹ|لوڈ|ٹائم))", "آپ", re.sub(r" +", " ", o["UR"])), o["EN"], [q.strip(" ؟?۔") for q in o["Q"].split("|") if is_urdu(q)][:4]
+    return re.sub(r"(?<!چیک )(?<!بیک )(?<!پک )(?<!میک )(?<!سیٹ )(?<!اسٹارٹ )(?<!سٹارٹ )(?<!فالو )\bاپ\b(?! ?(گریڈ|ڈیٹ|لوڈ|ٹائم))", "آپ", re.sub(r" +", " ", o["UR"])), o["EN"], [q.strip(" ؟?۔") for q in o["Q"].split("|") if is_urdu(q)][:4]
 
 
 def tidy(ur):
     """Drop a closing question the fact cannot support ("which time do you want?"): the agent should answer, not interview."""
-    import zlib; ur = re.sub(r"(چیک|بیک|پک|سیٹ|میک|سٹارٹ|اسٹارٹ) آپ(?= )", r"\1 اپ", ur)
+    import zlib; ur = re.sub(r"(چیک|بیک|پک|سیٹ|میک|سٹارٹ|اسٹارٹ|فالو) آپ(?= )", r"\1 اپ", ur)
     ur = re.sub(r"شام (کے )?(?=(8|9|10|11|آٹھ|نو|دس|گیارہ) بجے)", r"رات \1", ur)  # nobody says "ten in the evening"
     ur = re.sub(r"\bکا (?=\d+ روپے (لگتے|لگیں))", "کے ", ur); ur = ur.replace("قبول کرتے ہیں", "لے لیتے ہیں").replace("قبول کرتی ہیں", "لے لیتی ہیں").replace("قبول نہیں کرتے", "نہیں لیتے")
     if zlib.crc32(ur.encode()) % 2: ur = re.sub("^(جی|دیکھیں)، ", "", ur)  # half the answers start straight away: a "ji" every time sounds like a machine
@@ -119,7 +120,7 @@ def read_document(path):
 SPLIT = """You turn a company's document into a list of facts for its phone agent. Output only lines of these two kinds:
 # Topic
 - one fact
-Rules: Simple English, also when the document is in Urdu or Roman Urdu. One fact per line, 5 to 30 words, understandable alone: name the thing, never "it" or "this". Copy every number, price, name, time and condition exactly. Keep things that go together together (a price with its condition). Include what is NOT offered. In a price list or table, one line for each item. A list of short items (features, tools, names) becomes one or two facts, not one each. Question and answer pairs: write the answer as a fact. Skip slogans, greetings and repeated text. Add nothing that is not in the document, and never write what the document does not mention. In Urdu, "چھٹی 12 بجے ہوتی ہے" means it closes at 12 pm. Say each thing once. After the last fact output END."""
+Rules: Simple English, also when the document is in Urdu or Roman Urdu. One fact per line, 5 to 30 words, understandable alone: name the thing, never "it" or "this". Copy every number, price, name, time and condition exactly. Keep things that go together together (a price with its condition). Include what is NOT offered. If the document says something is not known, keep whom to ask instead. In a price list or table, one line for each item. A list of short items (features, tools, names) becomes one or two facts, not one each. Question and answer pairs: write the answer as a fact. Skip slogans, greetings and repeated text. Add nothing that is not in the document, and never write what the document does not mention. In Urdu, "چھٹی 12 بجے ہوتی ہے" means it closes at 12 pm. Say each thing once. After the last fact output END."""
 
 
 RULES = re.compile(r"(agent|assistant|bot) (rules|instructions)|how to use this|rules for the (agent|assistant)|instructions for", re.I)

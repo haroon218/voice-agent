@@ -67,5 +67,15 @@ def test_learned_answer_keeps_names():
     from voiceagent.learn import problem
     assert not problem("We use React.", "ہم React استعمال کرتے ہیں۔") and "Angular" in problem("We use React.", "ہم Angular استعمال کرتے ہیں۔")
 
+def test_better_is_not_72(): assert numbers("یہ بہتر ہے") == [] and numbers("بہتر روپے") == [72]
+
+def test_questions_about_ai_are_not_about_us():
+    from voiceagent.brain import ROBOT
+    assert not ROBOT.search("can you connect ai to our software") and not ROBOT.search("کیا آپ اے آئی کی سروس دیتے ہیں") and ROBOT.search("are you a robot") and ROBOT.search("کیا آپ اے آئی ہیں")
+
+def test_quote_prices():
+    a = agent(); a.kb.facts = [("", "Pricing depends on scope, so the team prepares a proposal."), ("", "We build apps.")]; a.kb.allw = [{"pricing"}, {"apps"}]
+    assert a.pricing("How much is an app?") == 0 and a.pricing("Do you build apps?") is None
+
 def test_saved_inquiry():
     s = Store(); assert s.save("a", "c1", "0300", "sales", {"name": "Ali"}) == 1 and s.requests("a")[0]["data"]["name"] == "Ali" and s.requests("b") == []

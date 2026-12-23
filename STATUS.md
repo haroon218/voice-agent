@@ -33,19 +33,24 @@ without the earlier conversation. The same calls, repeated as text exactly as th
 
 So it invents less for questions it cannot answer, but says "I don't know" more often, mostly when words were misheard.
 
-## Where work stopped
-Paused at the owner's request on 23 December 2026. In the code but **not measured**:
-- Asking "could you say that again?" when a sentence contains non-existent words (the test was stopped halfway).
-- The fix for "when is my appointment". Before it, the conversation test scored 39 of 44: four misses were this question, the fifth was
-  a correct reply that the test did not expect.
-- Voice calls with any of the changes above.
+### Unseen half after later fixes (businesses 101-200, same repeated calls)
+Known 148 of 200, asked to repeat 26, wrong 1; unknown declined 77 and asked to repeat 18 of 100, wrong 5. Asking callers to repeat had
+cost right answers (it was 163), so the rule that caused it was removed. **Not measured again since.** Conversation test: 44 of 44.
 
-Next steps, in order:
-1. `tests/multi.py`, then `tests/niches/replay.py` for both halves.
-2. `scripts/learn.py clinic --again`, and the same for `isp` and `store`: they still have the older, stiffer wording.
-3. `tests/run_qa.py`, `tests/short.py`, `tests/test_api.py`, `tests/live.py --sip`.
-4. Make new recordings of the three voices and have Urdu speakers judge them.
-5. Test with real callers on a real phone line.
+## A real company's document (about 250 facts, technical, English; tested as text)
+| Test | Result |
+|---|---|
+| First try, 60 questions in Urdu and English | 47 right, median 9.5 s where the model was needed |
+| Same 60 after fixes | 55 right, median 2.0 s |
+| 40 new questions, before the last fixes | 30 right |
+| Same 40 after them | 34 right, median 2.0 s; the questions had been seen by then, so this is not a fresh score |
+| Prices, promises, names or offices that are not in the document | never invented in any run |
+
+- Learning took about 65 minutes for 249 facts on 4 cores, once. Turning the document into facts took 14 minutes.
+- Several facts were merged or reworded by hand, and 27 of 241 Urdu answers were corrected by hand after reading all of them. Expect to
+  do the same for every company: the learner still writes some odd or slightly wrong sentences.
+- After changing facts, the first start needs about 2 minutes to read them; later starts load them from disk.
+- The first run also crashed on a dropped connection to the model server. Requests are now repeated once.
 
 ## Speech recognition
 Real recordings at telephone quality (FLEURS): 14.0% of Urdu words wrong, 6.7% of English words.
@@ -56,7 +61,7 @@ Conversations with bookings 44 of 44; web interface 16 of 16; Asterisk 20.6 over
 ## Known limits
 - Most misses are words misheard on the line, after which the agent says it does not know and offers a person.
 - No speech or language model was retrained: that needs a GPU and recorded, transcribed calls.
-- `scripts/learn.py` itself was not yet run from start to finish; the 200 businesses were taught with the same learning code through
-  `tests/niches/learn_all.py`.
+- A new company is added with a command and a restart. There is no web address yet for adding agents and knowledge from another system.
+- With the current code not run again: web interface, Asterisk over SIP, `run_qa.py`, `short.py`, and the 200 live calls.
 - Not tested: the Docker image, Asterisk versions other than 20.6, more than two calls at once.
 - Licences to settle before selling: see README, "Before going live".
