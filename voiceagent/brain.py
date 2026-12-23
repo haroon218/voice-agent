@@ -304,7 +304,9 @@ If several fit, choose the one that answers most directly."""
         if not ASKS[0][0].search(norm(text)): return None
         L = [i for i, (_, f) in enumerate(self.kb.facts) if re.search(r"pric\w+ (is|are|depends?)|\bpriced\b|(proposal|quot\w+) .*(pric|cost)|pric\w+.*(proposal|quot)", f, re.I) and not re.search(r"\d{3}", f)]
         words = [w for w in norm(text).split() if len(w) > 2 and w not in COMMON and not BARE.fullmatch(w)]
-        return max(L, key=lambda i: (sum(any(w[:5] == h[:5] for h in self.kb.allw[i]) for w in words), "depend" in self.kb.facts[i][1]), default=None)
+        same = lambda i: sum(any(w[:5] == h[:5] for h in self.kb.allw[i]) for w in words)
+        if self.amounts: L = [i for i in L if same(i)]  # a shop with real prices: "the price of an exchange is decided in the shop" says nothing about a website
+        return max(L, key=lambda i: (same(i), "depend" in self.kb.facts[i][1]), default=None)
 
     def odd(self, text):
         """Words that exist neither in the dictionary nor in this company's knowledge: probably misheard."""

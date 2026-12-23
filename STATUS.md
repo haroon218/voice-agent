@@ -87,6 +87,7 @@ These sentences contain words that were tuned, and about ten more words were cha
 exactly right, the mean error fell from 0.27 to 0.17. Around 250 are still doubtful, many of them short words the recognizer mishears alone.
 
 ## Known limits
+- Small slips seen in the demo phone shop: "Do you sell laptops?" is answered with "we don't repair laptops", and "How long is the warranty?" only with the one for new phones.
 - Most misses are words misheard on the line, after which the agent says it does not know and offers a person.
 - No speech or language model was retrained: that needs a GPU and recorded, transcribed calls.
 - A new company is added with a command and a restart. There is no web address yet for adding agents and knowledge from another system.

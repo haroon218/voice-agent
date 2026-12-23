@@ -101,8 +101,10 @@ def test_greeting_and_misheard_letters():
     a.letters = set(); assert "the eye" in a.repair("Can you check the eye please?")
 
 def test_quote_prices():
-    a = agent(); a.kb.facts = [("", "Pricing depends on scope, so the team prepares a proposal."), ("", "We build apps.")]; a.kb.allw = [{"pricing"}, {"apps"}]
+    a = agent(); a.kb.facts = [("", "Pricing depends on scope, so the team prepares a proposal."), ("", "We build apps.")]; a.kb.allw = [{"pricing"}, {"apps"}]; a.amounts = False
     assert a.pricing("How much is an app?") == 0 and a.pricing("Do you build apps?") is None
+    a.kb.facts = [("", "You can exchange your old phone; the price is decided in the shop.")]; a.kb.allw = [{"exchange", "phone"}]; a.amounts = True  # a shop with real prices
+    assert a.pricing("How much for a website?") is None and a.pricing("What price for an exchange?") == 0
 
 def test_saved_inquiry():
     s = Store(); assert s.save("a", "c1", "0300", "sales", {"name": "Ali"}) == 1 and s.requests("a")[0]["data"]["name"] == "Ali" and s.requests("b") == []
