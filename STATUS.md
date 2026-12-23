@@ -21,7 +21,7 @@ Each has 5 facts. The agent learned from the facts alone and never saw the quest
 The text test asks each question in a fresh conversation, partly by repeating only the questions that need the language model after a
 fix. The voice calls are harder: words are misheard, and three questions follow each other.
 **Changes made after the voice calls** (a stricter check that the fact really answers the question, and others) have not yet been
-measured in full voice calls.
+measured in full voice calls. Work in progress: a fix for "when is my appointment", which these changes broke (conversation test: 39 of 44).
 
 ## Speech recognition
 Real recordings at telephone quality (FLEURS): 14.0% of Urdu words wrong, 6.7% of English words.

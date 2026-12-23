@@ -16,10 +16,10 @@ async def main(url, half):
                 async for y in g.turn(s, h, "ur" if N.is_urdu(h) else "en"):
                     if isinstance(y, Say) and y.key != "look": a = a or time.time() - t; out.append(y)
                     elif not isinstance(y, Say): end = True
-                no = any(y.key == "unknown" for y in out); m = re.search(r"\[([\d,]+)\]", s.raw or ""); got = [int(i) - 1 for i in m[1].split(",")] if m else []
-                ok = (no and x["want"] < 0) or (x["want"] in got and not no); wrong = not ok and not no; res.append((x["want"] >= 0, ok, wrong, a or 0))
-                if not ok: print("WRONG" if wrong else "declined", n["id"], h, "| wanted", n["facts"][x["want"]] if x["want"] >= 0 else "unknown", "|", " ".join(y.text for y in out)[:90], "ENDED" if end else "", flush=True)
+                no = any(y.key == "unknown" for y in out); again = any(y.key == "unclear" for y in out); m = re.search(r"\[([\d,]+)\]", s.raw or ""); got = [int(i) - 1 for i in m[1].split(",")] if m else []
+                ok = (no and x["want"] < 0) or (x["want"] in got and not no); wrong = not ok and not no and not again; res.append((x["want"] >= 0, ok, wrong, a or 0, again))
+                if not ok: print("WRONG" if wrong else "asked again" if again else "declined", n["id"], h, "| wanted", n["facts"][x["want"]] if x["want"] >= 0 else "unknown", "|", " ".join(y.text for y in out)[:90], "ENDED" if end else "", flush=True)
                 if end: break
     await asyncio.gather(w(0), w(1)); await llm.close(); K = [r for r in res if r[0]]; U = [r for r in res if not r[0]]; ts = sorted(r[3] for r in res)
-    print(f"half {half}: known {sum(r[1] for r in K)}/{len(K)}, wrong facts {sum(r[2] for r in K)} | unknown declined {sum(r[1] for r in U)}/{len(U)} | median {ts[len(ts) // 2]:.2f} s, p90 {ts[int(len(ts) * .9)]:.2f} s")
+    print(f"half {half}: known {sum(r[1] for r in K)}/{len(K)}, asked to repeat {sum(r[4] for r in K)}, wrong {sum(r[2] for r in K)} | unknown declined {sum(r[1] for r in U)}/{len(U)}, asked to repeat {sum(r[4] for r in U)}, wrong {sum(r[2] for r in U)} | median {ts[len(ts) // 2]:.2f} s, p90 {ts[int(len(ts) * .9)]:.2f} s")
 if __name__ == "__main__": asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8090", int(sys.argv[2]) if len(sys.argv) > 2 else 1))

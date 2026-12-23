@@ -1,8 +1,9 @@
 """Conversation logic. The model chooses a route and phrases answers; code owns facts, numbers, tools and confirmations."""
-import re, json, copy, asyncio, datetime as dt, zoneinfo, aiohttp, yaml, os
+import re, functools, json, copy, asyncio, datetime as dt, zoneinfo, aiohttp, yaml, os
 from dataclasses import dataclass, field
 from . import slots as S
-from .kb import Knowledge
+from .kb import COMMON, Knowledge
+from .urdu import lexicon
 from .text import norm, numbers, split_clause, is_urdu
 
 P = {  # fixed phrases, recorded in advance. Several versions of one phrase take turns, so the agent does not repeat itself like a machine
@@ -51,8 +52,13 @@ ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
     (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
 NOINFO = re.compile(r"(معلومات|ذکر|تفصیل|بتایا).{0,18}(نہیں|دستیاب نہ)|not (mentioned|specified|provided|listed|stated)|no information|don.t have (that )?info")
 NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up to|minimum|within|between|\bto\b", re.I)
+BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
 SMALL = re.compile(r"سلام|شکریہ|مہربانی|کیسے ہ|کیسی ہ|کیا حال|ہیلو|ٹھیک|اچھا|نام کیا|کون بول|روبوٹ|thank|how are|hello|\bhi\b|good|okay|your name|robot|who (are|is) (you|this)|shukriya|theek")
 CLAIM = re.compile(r"(بک|کنفرم|منسوخ|طے|لکھ|درج)\s*(کر|ہو)\s*(دیا|دی|گیا|گئی|لیا|لی)|\b(is|has been|have) (booked|confirmed|cancelled|scheduled)", re.I)
+
+
+@functools.lru_cache(1)
+def urdu_words(): return {norm(w) for w in lexicon()}
 
 
 @dataclass
@@ -72,7 +78,7 @@ class Spoken(str):
 class Session:
     id: str; caller: str = ""; lang: str = "ur"; n: int = 0; slot: int = -1
     history: list = field(default_factory=list); form: dict | None = None; pending: str = ""  # pending: question we asked that expects yes/no
-    done: list = field(default_factory=list); topics: list = field(default_factory=list); known: dict | None = None; fails: int = 0; told: list = field(default_factory=list); log: list = field(default_factory=list); raw: str = ""; sent: str = ""; memo: tuple = ("", None)
+    done: list = field(default_factory=list); topics: list = field(default_factory=list); known: dict | None = None; fails: int = 0; told: list = field(default_factory=list); log: list = field(default_factory=list); raw: str = ""; sent: str = ""; asked: bool = False; memo: tuple = ("", None)
 
 
 class Agent:
@@ -114,7 +120,7 @@ a question about a product, service, place, person or discount that no fact ment
 "میز کی وارنٹی ہے" with the fact "Tables cost 9000 rupees" -> UNKNOWN, a different question
 RECHECK [numbers] : a system message, not the caller. Compare only these facts with the caller's last question once more. If one settles it, also with a no or a limit, output ANSWER [n] with the most specific one. If they are only on a similar topic, output UNKNOWN.
 CHECK [n] : a system message. Output YES if fact n settles the caller's last question (a yes, a no, a limit or the value asked for). Output NO if it is about a different thing or a different question.
-{"Wanting something done for the caller is TOOL, not ANSWER. Asking about price, time, place or rules is ANSWER or UNKNOWN, not TOOL." + chr(10) if act else ""}A fact can answer indirectly: "all other cities" covers any Pakistani city not named, a limit answers whether an amount is allowed (say the limit, not the caller's amount), and a fact saying something is not offered is an ANSWER (say no politely). When several facts fit, use the most specific one (fridge delivery, not general delivery).
+{"Wanting something done for the caller is TOOL, not ANSWER. Asking about the caller's own booking, order or ticket (میری ... کب ہے, when is my ...) is TOOL too: the facts never contain it. Asking about price, time, place or rules is ANSWER or UNKNOWN, not TOOL." + chr(10) if act else ""}A fact can answer indirectly: "all other cities" covers any Pakistani city not named, a limit answers whether an amount is allowed (say the limit, not the caller's amount), and a fact saying something is not offered is an ANSWER (say no politely). When several facts fit, use the most specific one (fridge delivery, not general delivery).
 If a fact covers only part of the question, answer that part. If the thing asked about is not in the facts, output UNKNOWN even when a similar thing is there.
 Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '')}), {'a man (کر سکتا ہوں)' if self.man else 'a woman (کر سکتی ہوں)'}. {c.get('persona_note', '')}
 {"Actions:" + chr(10) + t + chr(10) + ex + chr(10) if act else ""}""" + ("" if self.kb.big else "Facts:\n" + self.kb.block(range(len(self.kb.facts))))
@@ -207,6 +213,18 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
 
+    def misheard(self, s, text):
+        """Did we probably hear it wrong? Words that exist nowhere are a sign. Then a person asks once more before saying "I don't know"."""
+        if s.asked or not is_urdu(text): s.asked = False; return False
+        known = urdu_words(); own = set().union(*self.kb.allw) if self.kb.allw else set()
+        s.asked = any(len(w) > 2 and is_urdu(w) and w not in known and w not in own and not w.endswith("وں") for w in norm(text).split()); return s.asked
+
+    def alone(self, s, text):
+        """Does the question make sense without the conversation? Then it is judged without it: earlier answers tempt the model to answer again."""
+        if not s.log: return True
+        if s.form or s.pending or not self.learned: return False
+        n = norm(text); return not CONTEXT.search(n) and any(len(w) > 2 and w not in COMMON and not BARE.fullmatch(w) for w in n.split()) and len(n.split()) >= 3
+
     def _messages(self, s, text, l):
         now = self.now(); m = [{"role": "system", "content": self.system}]; ctx = ""
         if self.kb.big:
@@ -215,11 +233,11 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             ctx = "Facts:\n" + self.kb.block(ids) + "\n"
         else: ids = range(len(self.kb.facts))
         if len(s.log) > 16: s.log = s.log[-6:]
-        m += s.log
+        own = self.alone(s, text); m += [] if own else s.log
         k = s.known; mem = ""
         if k and not s.log and (k["calls"] or k["bookings"]):
             mem = "Caller's earlier calls: " + "; ".join(f"{dt.datetime.fromtimestamp(c['started'], self.tz):%d %b}: {c['summary']}" for c in k["calls"][:2]) + "\n"
-        m.append({"role": "user", "content": f"{ctx}{mem}{'' if s.log else f'Today is {now:%A %d %B, %H:%M}.' + chr(10)}[Reply in {'Urdu' if l == 'ur' else 'English'}] {text}"})
+        m.append({"role": "user", "content": f"{ctx}{mem}{'' if s.log and not own else f'Today is {now:%A %d %B, %H:%M}.' + chr(10)}[Reply in {'Urdu' if l == 'ur' else 'English'}] {text}"})
         return m, ids
 
     def warmup(self, s): return [{"role": "system", "content": self.system}, *s.log[-16:], {"role": "user", "content": ("Facts:" if self.kb.big else f"[Reply in {'Urdu' if s.lang == 'ur' else 'English'}]")}]
@@ -294,6 +312,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             if in_form: return
             async for a in self._start(s, self.tools[w[1]], text, l, ready): yield a
         elif w[0] == "HUMAN": yield self.ph("human", l); await ready(); yield Transfer("caller asked")
+        elif w[0] == "BYE" and not re.search(r"\b(bye|thanks?|no|nothing|ok|okay|done|that s all|حافظ|شکریہ|نہیں|بس|ٹھیک|اچھا|چلیں|مہربانی|رکھتا|رکھتی)\b", norm(text)): yield self.ph("unclear", l)
         elif w[0] == "BYE": yield self.ph("bye", l); await ready(); yield Hangup()
         elif w[0] == "UNCLEAR": yield self.ph("unclear", l)
         else:
@@ -328,6 +347,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
                 if t:
                     if pick: s.told.append(cited[0])
                     s.raw = f"ANSWER [{k[1]}] "; s.topics.append(text); yield Say(t, l, f"card-{self.id}-{cited[0]}" if pick else ""); return
+        if self.misheard(s, text): s.raw = "UNCLEAR"; yield self.ph("unclear", l); return
         s.pending = "transfer?"; s.raw = "UNKNOWN"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l)
 
     async def _retry(self, m, cited, bad, s, text, l):
