@@ -1,0 +1,26 @@
+id: isp
+tenant: nayanet
+numbers: ["1001"]
+company: {ur: "نیا نیٹ", en: NayaNet}
+persona: {name: {ur: "ثنا", en: Sana}, gender: female}
+languages: [ur, en]
+default_language: ur
+voices: {ur: sana, en: sana}
+timezone: Asia/Karachi
+knowledge: [config/knowledge/isp.md]
+transfer: {context: agents, extension: "2001"}
+greeting: {ur: "السلام علیکم، نیا نیٹ میں کال کرنے کا شکریہ۔ جی بتائیں، میں آپ کی کیا مدد کر سکتی ہوں؟", en: "Hello, welcome to NayaNet. How can I help you?"}
+tools:
+  - name: open_complaint
+    description: caller reports that their internet is down, slow or not working, or wants to register a fault
+    examples: ["نیٹ بند پڑا ہے", "my wifi has stopped working", "سپیڈ بہت کم آ رہی ہے"]
+    backend: {type: http, url: "http://127.0.0.1:8199/tickets"}
+    slots:
+      - name: problem
+        type: choice
+        ask: {ur: "کیا انٹرنیٹ بالکل بند ہے یا آہستہ چل رہا ہے؟", en: "Is the internet completely down, or slow?"}
+        options:
+          - {value: down, say: {ur: "انٹرنیٹ بند ہے", en: "internet down"}, match: ["بند", "نہیں چل", "کام نہیں", down, "not working", dead, "no internet", band]}
+          - {value: slow, say: {ur: "انٹرنیٹ آہستہ ہے", en: "internet slow"}, match: ["آہستہ", "سلو", "سست", slow, ahista]}
+      - {name: customer_id, type: number, ask: {ur: "اپنا کسٹمر نمبر بتا دیجیے۔", en: "What is your customer number?"}}
+    success: {ur: "آپ کی شکایت درج ہو گئی ہے۔ شکایت نمبر {ticket:digits} ہے۔", en: "Your complaint is registered. The complaint number is {ticket:digits}."}

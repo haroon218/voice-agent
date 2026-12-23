@@ -1,0 +1,32 @@
+--- a/src/arch/gigaam/decoder.cpp
++++ b/src/arch/gigaam/decoder.cpp
+@@ -30,6 +30,17 @@
+ #include <cstring>
+ #include <vector>
+ 
++static thread_local std::vector<float> g_ctc_scores;
++static thread_local int                g_ctc_frames  = 0;
++static thread_local int                g_ctc_classes = 0;
++
++// voiceagent: log-probabilities [frames, classes] of the last CTC run on this thread. Valid until the next run.
++extern "C" __attribute__((visibility("default"))) const float * voiceagent_ctc_scores(int * frames, int * classes) {
++    *frames  = g_ctc_frames;
++    *classes = g_ctc_classes;
++    return g_ctc_scores.data();
++}
++
+ namespace transcribe::gigaam {
+ 
+ namespace {
+@@ -547,6 +558,11 @@
+                                          2, "decoder.ctc.log_probs");
+     }
+ 
++    // Keep this thread's per-frame scores so the caller can weigh expected phrases.
++    g_ctc_scores  = logits;
++    g_ctc_frames  = T_enc;
++    g_ctc_classes = n_classes;
++
+     // Greedy collapse: drop runs of the same label, then drop blanks.
+     int prev_label = -1;
+     for (int t = 0; t < T_enc; ++t) {

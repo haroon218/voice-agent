@@ -1,0 +1,7 @@
+models
+data
+.venv
+build
+bin
+lib
+__pycache__

@@ -1,0 +1,43 @@
+# One agent. Copy this file to add a company; nothing in the code is company-specific.
+id: clinic
+tenant: city-clinic
+numbers: ["1000", "+924211112222"]      # called numbers that reach this agent
+company: {ur: سٹی کلینک, en: City Clinic}
+persona: {name: {ur: ثنا, en: Sana}, gender: female}
+persona_note: Speak like a courteous Pakistani receptionist.
+languages: [ur, en]
+default_language: ur
+voices: {ur: sana, en: sana}
+timezone: Asia/Karachi
+hours: {mon-sat: "09:00-20:00"}
+knowledge: [config/knowledge/clinic.md]
+transfer: {context: agents, extension: "2000"}
+greeting:
+  ur: السلام علیکم، سٹی کلینک سے ثنا بات کر رہی ہوں۔ جی بتائیں، میں آپ کی کیا مدد کر سکتی ہوں؟
+  en: Hello, City Clinic, this is Sana speaking. How can I help you today?
+tools:
+  - name: book_appointment
+    description: caller wants to book, get or arrange an appointment, or to see or meet a doctor
+    examples: ["ڈاکٹر سے وقت لینا ہے", "مجھے چیک اپ کروانا ہے", "I'd like to see a doctor", "بیٹی بیمار ہے، دکھانا ہے"]
+    backend: {type: bookings, action: create, resource: doctor, minutes: 30}
+    slots:
+      - name: doctor
+        type: choice
+        ask:
+          ur: "جی ضرور۔ کس ڈاکٹر کو دکھانا ہے؟ ہمارے پاس دل، اسکن اور بچوں کے ڈاکٹر ہیں۔"
+          en: "Which doctor would you like to see? We have heart, skin and child specialists."
+        options:
+          - {value: Dr Ahmed, say: {ur: "ڈاکٹر احمد", en: "Doctor Ahmed"}, match: ["احمد", ahmed, ahmad, "دل", heart, cardiologist, "ہارٹ", dil], days: [0,1,2,3,4], open: "16:00", close: "20:00"}
+          - {value: Dr Fatima, say: {ur: "ڈاکٹر فاطمہ", en: "Doctor Fatima"}, match: ["فاطمہ", fatima, fatimah, "جلد", skin, "اسکن", "سکن", dermatologist, jild], days: [1,2,3,4,5], open: "09:00", close: "14:00"}
+          - {value: Dr Ayesha, say: {ur: "ڈاکٹر عائشہ", en: "Doctor Ayesha"}, match: ["عائشہ", "عایشہ", ayesha, aisha, "بچوں", "بچے", "بچی", child, children, kids, pediatrician, bachon], days: [0,1,2,3,4,5], open: "10:00", close: "18:00"}
+      - {name: date, type: date, ask: {ur: "آپ کس دن آنا چاہیں گے؟", en: "What day would you like to come?"}}
+      - {name: time, type: time, ask: {ur: "کس وقت آئیں گے آپ؟", en: "What time suits you?"}}
+      - {name: name, type: name, ask: {ur: "اچھا، آپ کا نام بتا دیں؟", en: "May I have your name, please?"}}
+  - name: my_appointments
+    description: caller asks when their own existing appointment is
+    examples: ["میرا وقت کس دن کا ہے", "what time am I booked for"]
+    backend: {type: bookings, action: list}
+  - name: cancel_appointment
+    description: caller wants to cancel their existing appointment
+    examples: ["میرا وقت ختم کر دیں، میں نہیں آ سکتا", "I can't come, remove my booking"]
+    backend: {type: bookings, action: cancel}

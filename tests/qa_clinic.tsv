@@ -1,0 +1,74 @@
+کلینک کتنے بجے کھلتا ہے	A:9
+کلینک کس وقت بند ہوتا ہے	A:8/20
+کیا اتوار کو کلینک کھلا ہوتا ہے	A:بند/نہیں
+آپ کا پتہ کیا ہے	A:12/بارہ&مال
+ڈاکٹر کی فیس کتنی ہے	A:2000
+دوبارہ چیک اپ کی فیس کتنی ہے ایک ہفتے کے اندر	A:1000
+خون کے ٹیسٹ کے کتنے پیسے ہیں	A:800
+خون کے ٹیسٹ سے پہلے کھانا کھا سکتے ہیں	A:8/نہیں/خالی
+الٹراساؤنڈ کتنے کا ہوتا ہے	A:3500
+ایکسرے کی رپورٹ کب ملے گی	A:1
+کیا آپ کے ہاں ایم آر آئی ہوتی ہے	A:نہیں
+ای سی جی میں کتنا ٹائم لگتا ہے	A:10
+کیا میں کارڈ سے پیمنٹ کر سکتا ہوں	A:ہاں/کارڈ
+کیا آپ چیک لیتے ہیں	A:نہیں
+ڈاکٹر فاطمہ کس وقت بیٹھتی ہیں	A:9&2/14
+ڈاکٹر احمد کن دنوں میں ہوتے ہیں	A:پیر&جمعہ/جمعے
+بچوں کی ڈاکٹر کون ہیں	A:عائشہ/ایشا
+بچوں کو ٹیکے کس دن لگتے ہیں	A:بدھ
+گاڑی کہاں کھڑی کریں	A:پیچھے/پارکنگ
+کیا گھر سے خون کا سیمپل لیتے ہیں	A:500/لاہور
+رپورٹ واٹس ایپ پر مل سکتی ہے	A:ہاں/واٹس/مل سکتی/وٹس/بھیج
+اپائنٹمنٹ سے کتنی دیر پہلے آنا ہوتا ہے	A:15
+کون سی انشورنس چلتی ہے	A:جوبلی/جوبلی/اسٹیٹ/سٹیٹ
+فارمیسی کب تک کھلی رہتی ہے	A:9/21
+ایمرجنسی کا نمبر کیا ہے	A:1122
+clinic ka time kya hai	A:9
+fees kitni hai doctor ki	A:2000
+kya sunday ko khula hota hai	A:نہیں/بند/no/closed
+x ray ke liye appointment chahiye	A:نہیں/ضرورت نہیں/no
+What are your opening hours	A:9&8/20
+How much is the consultation fee	A:2000
+Where are you located	A:12&mall
+Do you accept credit cards	A:yes/credit/accept
+How long do blood test reports take	A:24
+Do you do CT scans	A:not/no
+When does Dr Ayesha see patients	A:10&6/18
+How much is an ECG	A:600
+Can I drink water before the blood test	A:yes/water/allowed
+Is there parking	A:behind/parking/yes
+What should I bring with me	A:cnic/b form
+مجھے blood test کروانا ہے کتنے پیسے لگیں گے	A:800
+ultrasound کی fee بتا دیں	A:3500
+کیا آپ دانتوں کا علاج کرتے ہیں	U
+کیا آپ کے پاس آنکھوں کا ڈاکٹر ہے	U
+ڈاکٹر احمد کی عمر کتنی ہے	U
+ڈاکٹر فاطمہ کا ذاتی نمبر دے دیں	U
+دل کے آپریشن کا کتنا خرچہ آتا ہے	U
+کیا آپ کی اسلام آباد میں برانچ ہے	U
+کیا آپ کے پاس نوکری ہے	U
+کورونا کا ٹیسٹ کتنے کا ہے	U
+Do you have a dentist	U
+How much does a hair transplant cost	U
+Do you have a branch in Karachi	U
+What is the wifi password	U
+کیا آپ طلبہ کو رعایت دیتے ہیں	U
+مجھے اپائنٹمنٹ چاہیے	T:book_appointment
+مجھے ڈاکٹر فاطمہ سے ملنا ہے	T:book_appointment
+میرے بچے کو بخار ہے ڈاکٹر کو دکھانا ہے	T:book_appointment
+I want to book an appointment	T:book_appointment
+I need to see the heart doctor	T:book_appointment
+میری اپائنٹمنٹ کب ہے	T:my_appointments
+When is my appointment	T:my_appointments
+میری اپائنٹمنٹ کینسل کر دیں	T:cancel_appointment
+Please cancel my appointment	T:cancel_appointment
+مجھے کسی انسان سے بات کرنی ہے	H
+منیجر سے بات کروائیں	H
+آپ لوگوں کی سروس بہت خراب ہے مجھے شکایت کرنی ہے	H
+Let me talk to a real person	H
+السلام علیکم	C
+آپ کیسی ہیں	C
+شکریہ	C/B
+اللہ حافظ	B
+Goodbye	B
+بس اور کچھ نہیں شکریہ	B/C

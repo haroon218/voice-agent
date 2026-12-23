@@ -1,0 +1,10 @@
+host: 127.0.0.1
+port: 8080
+default_agent: clinic
+database: data/calls.db
+record: true            # tell callers in the greeting if you keep recordings
+llm: {url: "http://127.0.0.1:8090", slots: 2}
+stt: {workers: 2, threads: 2}
+audiosocket: {host: 127.0.0.1, port: 9092}
+api_keys: {}            # e.g. {"$NAYANET_KEY": nayanet, "$ADMIN_KEY": "*"}; required before opening the port to a network
+#ari: {url: "http://127.0.0.1:8088", user: voiceagent, password: "$ARI_PASSWORD"}

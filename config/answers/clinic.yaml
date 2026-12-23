@@ -1,0 +1,109 @@
+- fact: The clinic is open Monday to Saturday, 9 am to 8 pm.
+  ur: کلینک پیر سے ہفتہ تک صبح 9 بجے سے رات 8 بجے تک کھلا رہتا ہے۔
+  en: We are open Monday through Saturday from 9 am to 8 pm.
+  checked: 2
+- fact: The clinic is closed on Sunday.
+  ur: اتوار کو کلینک بند ہوتا ہے۔
+  en: The clinic is closed on Sunday.
+  checked: 2
+- fact: On public holidays the clinic is closed; the emergency number is 1122.
+  ur: سرکاری چھٹیوں پر کلینک بند ہوتا ہے، ایمرجنسی کی صورت میں 1122 پر کال کریں۔
+  en: The clinic is closed on public holidays, and the emergency number is 1122.
+  checked: 2
+- fact: 'Address: 12 Mall Road, Lahore, next to the State Bank building.'
+  ur: ہمارا پتہ 12 مال روڈ، لاہور ہے، اسٹیٹ بینک کی عمارت کے ساتھ ہے۔
+  en: Our address is 12 Mall Road, Lahore, next to the State Bank building.
+  checked: 2
+- fact: Free parking is available behind the building.
+  ur: عمارت کے پیچھے مفت پارکنگ موجود ہے۔
+  en: Free parking is available behind the building.
+  checked: 2
+- fact: 'Phone number: 042-11112222. WhatsApp: 0300-1234567.'
+  ur: ہمارا فون نمبر 042-11112222 ہے اور واٹس ایپ کے لیے 0300-1234567 استعمال کریں۔
+  en: Our phone number is 042-11112222, and you can reach us on WhatsApp at 0300-1234567.
+  checked: 2
+- fact: Dr Ahmed is the heart specialist. He sees patients Monday to Friday, 4 pm to 8 pm.
+  ur: ڈاکٹر احمد دل کے ڈاکٹر ہیں۔ وہ پیر سے جمعہ تک شام 4 بجے سے 8 بجے تک مریضوں کو دیکھتے ہیں۔
+  en: Dr. Ahmed is the heart specialist. He sees patients Monday to Friday, from 4 pm to 8 pm.
+  checked: 2
+- fact: Dr Fatima is the skin specialist. She sees patients Tuesday to Saturday, 9 am to 2 pm.
+  ur: ڈاکٹر فاطمہ جلد کی ڈاکٹر ہیں۔ وہ منگل سے ہفتہ صبح 9 بجے سے دوپہر 2 بجے تک مریضوں کو دیکھتی ہیں۔
+  en: Dr. Fatima is the skin specialist. She sees patients Tuesday to Saturday, from 9 am to 2 pm.
+  checked: 2
+- fact: Dr Ayesha is the child specialist. She sees patients Monday to Saturday, 10 am to 6 pm.
+  ur: ڈاکٹر عائشہ بچوں کی ڈاکٹر ہیں۔ وہ پیر سے ہفتہ، صبح 10 بجے سے شام 6 بجے تک مریضوں کو دیکھتی ہیں۔
+  en: Dr Ayesha is the child specialist. She sees patients Monday to Saturday, 10 am to 6 pm.
+  checked: 2
+- fact: The consultation fee is 2000 rupees for every doctor.
+  ur: ہر ڈاکٹر کی فیس 2000 روپے ہے۔
+  en: The consultation fee is 2000 rupees for every doctor.
+  checked: 2
+- fact: A follow-up visit within 7 days costs 1000 rupees.
+  ur: 7 دن کے اندر دوبارہ معائنے کی فیس 1000 روپے ہے۔
+  en: A follow-up visit within 7 days costs 1000 rupees.
+  checked: 2
+- fact: Payment is accepted by cash, debit card, credit card, JazzCash and Easypaisa. Bank cheques (چیک) are not accepted.
+  questions: ["کیا آپ چیک لیتے ہیں", "چیک سے ادائیگی ہو سکتی ہے"]
+  ur: آپ کیش، ڈیبٹ کارڈ، کریڈٹ کارڈ، جاز کیش یا ایزی پیسہ سے ادائیگی کر سکتے ہیں۔ ہم چیک نہیں لیتے۔
+  en: We accept cash, debit card, credit card, JazzCash, and Easypaisa for payment. Please note that cheques are not accepted.
+  checked: 2
+- fact: Appointments can be cancelled free of charge up to 2 hours before the time.
+  ur: آپ مقررہ وقت سے 2 گھنٹے پہلے تک اپائنٹمنٹ مفت منسوخ کر سکتے ہیں۔
+  en: Appointments can be cancelled free of charge up to 2 hours before the time.
+  checked: 2
+- fact: 'Insurance accepted: State Life and Jubilee only. Bring the insurance card.'
+  ur: ہم صرف اسٹیٹ لائف اور جوبلی کی انشورنس قبول کرتے ہیں۔ اپنا انشورنس کارڈ ساتھ لائیے۔
+  en: We only accept State Life and Jubilee insurance. Please remember to bring your insurance card with you.
+  checked: 2
+- fact: Blood test costs 800 rupees. The patient must fast for 8 hours; drinking water is allowed.
+  ur: خون کے ٹیسٹ کی فیس 800 روپے ہے۔ ٹیسٹ سے پہلے 8 گھنٹے خالی پیٹ رہنا ضروری ہے، البتہ پانی پی سکتے ہیں۔
+  en: The blood test costs 800 rupees. You must fast for 8 hours, but drinking water is allowed.
+  checked: 2
+- fact: Ultrasound costs 3500 rupees. An appointment is needed.
+  ur: الٹراساؤنڈ کی فیس 3500 روپے ہے، اس کے لیے اپوائنٹمنٹ لینا ضروری ہے۔
+  en: The ultrasound costs 3500 rupees, and you will need an appointment.
+  checked: 2
+- fact: X-ray costs 1200 rupees. No appointment is needed.
+  ur: ایکسرے کی فیس 1200 روپے ہے۔ اس کے لیے اپائنٹمنٹ کی ضرورت نہیں ہے۔
+  en: The X-ray costs 1200 rupees, and you don't need an appointment for that.
+  checked: 2
+- fact: ECG costs 600 rupees and takes 10 minutes.
+  ur: ای سی جی کی فیس 600 روپے ہے اور اس میں 10 منٹ لگتے ہیں۔
+  en: The ECG costs 600 rupees and takes 10 minutes.
+  checked: 2
+- fact: MRI and CT scan are not available at the clinic.
+  ur: ہمارے کلینک میں ایم آر آئی اور سی ٹی سکین دستیاب نہیں ہیں۔
+  en: MRI and CT scans are not available at the clinic.
+  checked: 2
+- fact: Blood test reports are ready in 24 hours. X-ray reports are ready in 1 hour.
+  ur: خون کے ٹیسٹ کی رپورٹ 24 گھنٹے میں اور ایکسرے کی رپورٹ 1 گھنٹے میں تیار ہو جاتی ہے۔
+  en: Blood test reports are ready in 24 hours, and X-ray reports are ready in 1 hour.
+  checked: 2
+- fact: Reports can be collected from the front desk or sent on WhatsApp.
+  ur: آپ رپورٹ استقبالیہ سے لے سکتے ہیں، یا ہم واٹس ایپ پر بھی بھیج سکتے ہیں۔
+  en: You can pick up your reports at the front desk or have them sent to you on WhatsApp.
+  checked: 2
+- fact: Home blood sample collection is available in Lahore for an extra 500 rupees.
+  ur: لاہور میں گھر پر خون کا نمونہ لینے کی سہولت 500 روپے اضافی میں دستیاب ہے۔
+  en: Home blood sample collection is available in Lahore for an extra 500 rupees.
+  checked: 2
+- fact: Patients should arrive 15 minutes before the appointment with their CNIC or a B-form for children.
+  ur: براہ کرم اپائنٹمنٹ سے 15 منٹ پہلے تشریف لائیے، اور اپنا شناختی کارڈ یا بچے کا بی فارم ساتھ لائیے۔
+  en: Please arrive 15 minutes before your appointment with your CNIC or a B-form for children.
+  checked: 2
+- fact: One attendant may come with each patient.
+  ur: ہر مریض کے ساتھ ایک فرد آ سکتا ہے۔
+  en: One attendant may come with each patient.
+  checked: 2
+- fact: Walk-in patients are seen, but patients with appointments go first.
+  ur: آپ بغیر اپائنٹمنٹ کے بھی آ سکتے ہیں، لیکن اپائنٹمنٹ والے مریض پہلے دیکھے جاتے ہیں۔
+  en: Walk-in patients are seen, but patients with appointments go first.
+  checked: 2
+- fact: Vaccinations for children are given on Wednesday, 10 am to 1 pm.
+  ur: بچوں کے ٹیکے ہر بدھ صبح 10 بجے سے دوپہر 1 بجے تک لگائے جاتے ہیں۔
+  en: Children's vaccinations are given on Wednesday from 10 am to 1 pm.
+  checked: 2
+- fact: The pharmacy inside the clinic is open 9 am to 9 pm.
+  ur: کلینک کی فارمیسی صبح 9 بجے سے رات 9 بجے تک کھلی ہوتی ہے۔
+  en: The pharmacy inside the clinic is open from 9 am to 9 pm.
+  checked: 2

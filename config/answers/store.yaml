@@ -1,0 +1,248 @@
+- fact: Rafta Store is an online shop for home appliances, mobile phones and kitchen items.
+  ur: رافت سٹور ہوم اپلائنسز، موبائل فونز اور کچن آئٹمز کی آن لائن شاپ ہے۔
+  en: Rafta Store is an online shop for home appliances, mobile phones, and kitchen items.
+  checked: 2
+- fact: Rafta Store started in 2018 in Rawalpindi.
+  ur: رافتہ سٹور 2018 میں راولپنڈی میں شروع ہوا تھا۔
+  en: Rafta Store started in 2018 in Rawalpindi.
+  checked: 2
+- fact: The showroom is at 45 Murree Road, Rawalpindi, near Liaquat Bagh metro station.
+  ur: ہمارا شو روم 45 مری روڈ، راولپنڈی میں ہے، جو لیاقت باغ میٹرو اسٹیشن کے قریب ہے۔
+  en: Our showroom is located at 45 Murree Road, Rawalpindi, near the Liaquat Bagh metro station.
+  checked: 2
+- fact: The showroom is open Monday to Saturday from 11 am to 9 pm and on Sunday from 2 pm to 8 pm.
+  en: Our showroom is open Monday to Saturday from 11 am to 9 pm, and on Sunday from 2 pm to 8 pm.
+  checked: 2
+  ur: ہمارا شو روم پیر سے ہفتہ صبح 11 بجے سے رات 9 بجے اور اتوار کو دوپہر 2 بجے سے رات 8 بجے کھلا ہے۔
+- fact: The helpline is open every day from 8 am to midnight.
+  ur: ہیلپ لائن روزانہ صبح 8 بجے سے آدھی رات تک کھلی ہوتی ہے۔
+  en: Our helpline is open every day from 8 am to midnight.
+  checked: 2
+- fact: The email address is help at rafta dot pk.
+  en: The email address is help at rafta dot pk.
+  checked: 2
+  ur: ہمارا ای میل ایڈریس help ایٹ rafta ڈاٹ pk ہے۔
+- fact: Online orders can be placed on the website or mobile app at any time.
+  ur: آپ ویب سائٹ یا موبائل ایپ پر کسی بھی وقت آن لائن آرڈر دے سکتے ہیں۔
+  en: You can place online orders on the website or mobile app at any time.
+  checked: 2
+- fact: Delivery in Rawalpindi and Islamabad takes 1 working day.
+  ur: راولپنڈی اور اسلام آباد میں ڈیلیوری 1 ورکنگ ڈے میں ہو جاتی ہے۔
+  en: Delivery in Rawalpindi and Islamabad takes 1 working day.
+  checked: 2
+- fact: Delivery in Lahore, Karachi, Faisalabad and Peshawar takes 3 working days.
+  ur: لاہور، کراچی، فیصل آباد اور پشاور میں ڈیلیوری کے لیے 3 ورکنگ ڈیز لگتے ہیں۔
+  en: Delivery to Lahore, Karachi, Faisalabad, and Peshawar takes 3 working days.
+  checked: 2
+- fact: Delivery to all other cities takes 5 to 7 working days.
+  ur: دوسرے شہروں میں ڈیلیوری 5 سے 7 ورکنگ ڈیز لیتی ہے۔
+  en: Delivery to all other cities takes 5 to 7 working days.
+  checked: 2
+- fact: The delivery charge is 250 rupees. Delivery is free for orders above 5000 rupees.
+  ur: ڈلیوری چارج 250 روپے ہے، لیکن 5000 روپے سے زیادہ کے آرڈرز پر ڈلیوری مفت ہے۔
+  en: The delivery charge is 250 rupees. Delivery is free for orders above 5000 rupees.
+  checked: 2
+- fact: Fridges, washing machines and air conditioners have a delivery charge of 1500 rupees outside Rawalpindi and Islamabad.
+  en: For fridges, washing machines, and air conditioners, the delivery charge is 1500 rupees outside Rawalpindi and Islamabad.
+  checked: 2
+  ur: راولپنڈی اور اسلام آباد کے باہر فریج، واشنگ مشین اور اے سی کی ڈیلیوری چارج 1500 روپے ہے۔
+- fact: Deliveries are made between 10 am and 8 pm.
+  ur: ڈلیوری صبح 10 بجے سے شام 8 بجے کے درمیان ہوتی ہے۔
+  en: Deliveries are made between 10 am and 8 pm.
+  checked: 2
+- fact: The rider calls before arriving. If nobody answers, a second attempt is made the next day.
+  ur: رائڈر پہنچنے سے پہلے کال کرتا ہے۔ اگر کوئی جواب نہ دے تو اگلے دن ایک اور کوشش کی جائے گی۔
+  en: The rider will call before arriving. If no one answers, we will make a second attempt the next day.
+  checked: 2
+- fact: After 2 failed attempts the order goes back to the warehouse.
+  ur: دو بار کوشش کے بعد آرڈر واپس ویئر ہاؤس پر چلا جاتا ہے۔
+  en: After 2 failed attempts, the order will be returned to the warehouse.
+  checked: 2
+- fact: Orders are not delivered outside Pakistan.
+  ur: ہم پاکستان کے باہر آرڈرز ڈیلیور نہیں کرتے۔
+  en: We are unable to deliver orders outside of Pakistan.
+  checked: 2
+- fact: The delivery address can be changed until the order is dispatched.
+  ur: آپ کا ڈیلیوری ایڈریس آرڈر ڈسپچ ہونے تک تبدیل کیا جا سکتا ہے۔
+  en: You can change the delivery address until your order is dispatched.
+  checked: 2
+- fact: A tracking number is sent by SMS when the order is dispatched.
+  ur: آپ کا آرڈر بھیجنے پر ہمیں ایس ایم ایس کے ذریعے ٹریکنگ نمبر بھیج دیا جاتا ہے۔
+  en: You will receive a tracking number via SMS once your order has been dispatched.
+  checked: 2
+- fact: Same day delivery is available in Rawalpindi for orders placed before 12 noon, for 400 rupees extra.
+  en: Same day delivery is available in Rawalpindi for orders placed before 12 noon, for 400 rupees extra.
+  checked: 2
+  ur: راولپنڈی میں دوپہر 12 بجے سے پہلے کیا گیا آرڈر اسی دن، یعنی آج ہی، مل جاتا ہے۔ اس کے 400 روپے اضافی ہیں۔
+- fact: Cash on delivery is available for orders up to 50000 rupees.
+  ur: 50000 روپے تک کے آرڈرز پر کیش آن ڈیلیوری دستیاب ہے۔
+  en: Cash on delivery is available for orders up to 50000 rupees.
+  checked: 2
+- fact: Debit and credit cards are accepted on the website.
+  ur: ہمارے ویب سائٹ پر ڈیبٹ اور کریڈٹ کارڈز قبول کیے جاتے ہیں۔
+  en: We accept both debit and credit cards on our website.
+  checked: 2
+- fact: Easypaisa and JazzCash are accepted.
+  ur: ہمیں ایزی پیسہ اور جاز کیش دونوں سے ادائیگی قبول ہے۔
+  en: We accept payments via Easypaisa and JazzCash.
+  checked: 2
+- fact: Instalment plans of 3, 6 and 12 months are available with HBL, Meezan and Bank Alfalah credit cards.
+  en: Instalment plans of 3, 6, and 12 months are available with HBL, Meezan, and Bank Alfalah credit cards.
+  checked: 2
+  ur: 3، 6 اور 12 مہینے کی قسطیں ایچ بی ایل، میزان اور بینک الفلاح کے کریڈٹ کارڈ پر دستیاب ہیں۔
+- fact: Instalments need a minimum order of 20000 rupees.
+  ur: قسطوں کے لیے کم سے کم 20000 روپے کا آرڈر ہونا ضروری ہے۔
+  en: Instalments require a minimum order of 20000 rupees.
+  checked: 2
+- fact: The 3 month plan has no extra charge. The 6 month plan costs 5 percent extra and the 12 month plan costs 10 percent extra.
+  ur: 3 مہینے کا پلان بغیر کسی اضافی چارج کے ہے، 6 مہینے کے پلان پر 5 فیصد اور 12 مہینے کے پلان پر 10 فیصد اضافی چارج ہے۔
+  en: The 3 month plan has no extra charge. The 6 month plan costs 5 percent extra, and the 12 month plan costs 10 percent extra.
+  checked: 2
+- fact: A tax invoice is sent by email with every order.
+  ur: ہر آرڈر کے ساتھ ٹیکس انوائس ای میل پر بھی بھیجا جاتا ہے۔
+  en: A tax invoice is sent by email with every order.
+  checked: 2
+- fact: Items can be returned within 7 days if unused and in the original packing.
+  ur: اگر چیز استعمال نہ ہوئی اور اصل پیکج میں ہو تو 7 دن کے اندر واپس کر سکتے ہیں۔
+  en: You can return items within 7 days if they are unused and in the original packing.
+  checked: 2
+- fact: Mobile phones cannot be returned once the box is opened, unless they are faulty.
+  en: Mobile phones cannot be returned once the box is opened, unless they are faulty.
+  checked: 2
+  ur: موبائل فون کا ڈبہ کھلنے کے بعد وہ واپس نہیں ہو سکتا، البتہ خرابی کی صورت میں واپس ہو جاتا ہے۔
+- fact: Refunds are paid within 10 working days to the bank account or wallet.
+  en: Refund payments are made within 10 working days to your bank account or wallet.
+  checked: 2
+  ur: رقم کی واپسی بینک اکاؤنٹ یا والٹ میں 10 کام کے دنوں کے اندر کر دی جاتی ہے۔
+- fact: For a damaged item, report it within 48 hours with a photo or video.
+  ur: خراب چیز کے لیے، 48 گھنٹوں کے اندر تصویر یا ویڈیو کے ساتھ رپورٹ کریں۔
+  en: For a damaged item, please report it within 48 hours with a photo or video.
+  checked: 2
+- fact: Return pickup costs 200 rupees; it is free if the item is faulty or wrong.
+  ur: ریٹرن پک اپ کے لیے 200 روپے لگیں گے، لیکن اگر چیز خراب یا غلط ہے تو یہ مفت ہے۔
+  en: Return pickup costs 200 rupees, but it is free if the item is faulty or wrong.
+  checked: 2
+- fact: Exchange for another size or colour is free one time.
+  ur: ایک بار کا سائز یا کلر تبدیل کرنا بالکل مفت ہے۔
+  en: You can exchange for another size or colour free one time.
+  checked: 2
+- fact: Items bought in the clearance sale cannot be returned.
+  ur: کلیئرنس سیل میں خریدی گئی چیزیں واپس نہیں ہو سکتیں۔
+  en: Items bought in the clearance sale cannot be returned.
+  checked: 2
+- fact: An order can be cancelled free of charge before it is dispatched.
+  ur: آپ کا آرڈر بھیجنے سے پہلے مفت کینسل کیا جا سکتا ہے۔
+  en: You can cancel your order free of charge before it is dispatched.
+  checked: 2
+- fact: Fridges and air conditioners have a 1 year parts warranty and a 10 year compressor warranty.
+  ur: فریج اور ایئر کنڈیشنر پر 1 سال پارٹس وارنٹی اور 10 سال کمپریسر وارنٹی ہے۔
+  en: Fridges and air conditioners come with a 1 year parts warranty and a 10 year compressor warranty.
+  checked: 2
+- fact: Washing machines have a 2 year motor warranty.
+  ur: واشنگ مشین کے موٹر پر 2 سال کی وارنٹی ہے۔
+  en: Washing machines come with a 2 year motor warranty.
+  checked: 2
+- fact: Mobile phones have a 1 year brand warranty.
+  ur: موبائل فون پر 1 سال کی برانڈ وارنٹی ہے۔
+  en: Your mobile phones come with a 1 year brand warranty.
+  checked: 2
+- fact: Kitchen items have a 6 month warranty.
+  ur: کچن کی چیزوں پر 6 مہینے کی وارنٹی ہے۔
+  en: Kitchen items come with a 6 month warranty.
+  checked: 2
+- fact: Warranty does not cover physical damage, water damage or voltage damage.
+  ur: وارنٹی میں جسمانی نقصان، پانی کا نقصان یا وولٹیج کا نقصان شامل نہیں ہوتا۔
+  en: Our warranty does not cover physical damage, water damage, or voltage damage.
+  checked: 2
+- fact: Warranty claims need the invoice and the warranty card.
+  ur: وارنٹی کے دعوے کے لیے انوائس اور وارنٹی کارڈ دونوں درکار ہوتے ہیں۔
+  en: For warranty claims, you will need to provide the invoice and the warranty card.
+  checked: 2
+- fact: Warranty repair takes 7 to 14 days.
+  ur: وارنٹی کی مرمت میں 7 سے 14 دن لگتے ہیں۔
+  en: Warranty repair takes 7 to 14 days.
+  checked: 2
+- fact: The smallest fridge is 9 cubic feet and costs 62000 rupees.
+  ur: سب سے چھوٹا فریج 9 کیوبک فٹ کا ہے اور اس کی قیمت 62000 روپے ہے۔
+  en: The smallest fridge we have is 9 cubic feet and it costs 62000 rupees.
+  checked: 2
+- fact: The 14 cubic feet fridge costs 98000 rupees.
+  ur: 14 کی کیوبک فٹ فریج 98000 روپے کا ہے۔
+  en: The 14 cubic feet fridge is priced at 98000 rupees.
+  checked: 2
+- fact: The 1 ton inverter air conditioner costs 125000 rupees.
+  ur: 1 ٹن انورٹر ایئر کنڈیشنر کی قیمت 125000 روپے ہے۔
+  en: The 1 ton inverter air conditioner is priced at 125000 rupees.
+  checked: 2
+- fact: The 1.5 ton inverter air conditioner costs 158000 rupees.
+  ur: 1.5 ٹن انورٹر ایئر کنڈیشنر کی قیمت 158000 روپے ہے۔
+  en: The 1.5 ton inverter air conditioner is priced at 158000 rupees.
+  checked: 2
+- fact: Air conditioner installation costs 4000 rupees and includes 10 feet of pipe. Extra pipe costs 900 rupees per foot.
+  ur: ایئر کنڈیشنر کی انسٹالیشن کا خرچہ 4000 روپے ہے جس میں 10 فٹ پائپ شامل ہے۔ اضافی پائپ 900 روپے فی فٹ ہے۔
+  en: Air conditioner installation is 4000 rupees and includes 10 feet of pipe. Extra pipe is 900 rupees per foot.
+  checked: 2
+- fact: The 8 kg automatic washing machine costs 74000 rupees.
+  ur: 8 کلو کی آٹومیٹک واشنگ مشین 74000 روپے کی ہے۔
+  en: The 8 kg automatic washing machine is priced at 74000 rupees.
+  checked: 2
+- fact: The 10 kg semi automatic washing machine costs 38000 rupees.
+  ur: 10 کلو کا سیمی آٹومیٹک واشنگ مشین 38000 روپے کا ہے۔
+  en: The 10 kg semi automatic washing machine is priced at 38000 rupees.
+  checked: 2
+- fact: The microwave oven of 20 litres costs 21500 rupees.
+  ur: 20 لیٹر کا مائیکرو ویو اوون 21500 روپے کا ہے۔
+  en: The 20 litre microwave oven is priced at 21500 rupees.
+  checked: 2
+- fact: The air fryer costs 17900 rupees.
+  ur: ایئر فرائر کی قیمت 17900 روپے ہے۔
+  en: The air fryer is priced at 17900 rupees.
+  checked: 2
+- fact: The juicer blender costs 6800 rupees.
+  en: The juicer blender is priced at 6800 rupees.
+  checked: 2
+  ur: جوسر بلینڈر کی قیمت 6800 روپے ہے۔
+- fact: The electric kettle costs 3200 rupees.
+  ur: الیکٹرک کیٹل کی قیمت 3200 روپے ہے۔
+  en: The electric kettle is priced at 3200 rupees.
+  checked: 2
+- fact: The steam iron costs 5400 rupees.
+  ur: اس سٹیم آئرن کی قیمت 5400 روپے ہے۔
+  en: The steam iron is priced at 5400 rupees.
+  checked: 2
+- fact: Ceiling fans cost 8500 rupees and use 50 watts.
+  ur: سیلنگ فین 8500 روپے کے ہیں اور ان کی بجلی 50 واٹ استعمال ہوتی ہے۔
+  en: Ceiling fans cost 8500 rupees and use 50 watts.
+  checked: 2
+- fact: Used or refurbished products are not sold.
+  ur: ہم پرانی یا استعمال شدہ چیزیں نہیں بیچتے۔
+  checked: 2
+  en: We do not sell used or refurbished products.
+- fact: Generators and solar panels are not sold.
+  ur: ہم جنریٹر اور سولر پینل نہیں بیچتے۔
+  checked: 2
+  en: We do not sell generators or solar panels.
+- fact: The first order on the mobile app gets 10 percent off, up to 1000 rupees.
+  ur: موبائل ایپ پر پہلا آرڈر کرنے پر 10 فیصد چھوٹ ملے گی، جو 1000 روپے تک ہے۔
+  en: Your first order on the mobile app gets 10 percent off, up to 1000 rupees.
+  checked: 2
+- fact: Every 100 rupees spent earns 1 point. 100 points are worth 100 rupees.
+  ur: ہر 100 روپے خرچ کرنے پر 1 پوائنٹ ملتا ہے۔ 100 پوائنٹس 100 روپے کے برابر ہوتے ہیں۔
+  en: For every 100 rupees you spend, you earn 1 point. And 100 points are worth 100 rupees.
+  checked: 2
+- fact: Points expire after 12 months.
+  ur: آپ کے پوائنٹس 12 مہینوں کے بعد ختم ہو جاتے ہیں۔
+  en: Your points expire after 12 months.
+  checked: 2
+- fact: The winter sale runs from 20 December to 5 January.
+  ur: سردیوں کی سیل 20 دسمبر سے 5 جنوری تک چل رہی ہے۔
+  en: Our winter sale runs from 20 December to 5 January.
+  checked: 2
+- fact: Corporate orders of 10 items or more get a special price from the sales team.
+  ur: اگر آپ 10 یا اس سے زیادہ آئٹمز کا کارپوریٹ آرڈر دیتے ہیں تو سیلز ٹیم کی طرف سے آپ کو اسپیشل پرائس ملے گی۔
+  en: Corporate orders of 10 items or more get a special price from our sales team.
+  checked: 2
+- fact: Gift wrapping costs 150 rupees.
+  ur: گفٹ ریپنگ کا چارج 150 روپے ہے۔
+  en: Gift wrapping costs 150 rupees.
+  checked: 2

@@ -1,0 +1,10 @@
+.venv/
+models/
+data/
+bin/
+lib/
+build/
+__pycache__/
+.pytest_cache/
+*.tar.gz
+.env

@@ -1,0 +1,12 @@
+id: store
+tenant: rafta
+numbers: ["1002"]
+company: {ur: "رفتہ اسٹور", en: Rafta Store}
+persona: {name: {ur: "ثنا", en: Sana}, gender: female}
+languages: [ur, en]
+default_language: ur
+voices: {ur: sana, en: sana}
+timezone: Asia/Karachi
+knowledge: [config/knowledge/store.md]
+transfer: {context: agents, extension: "2002"}
+greeting: {ur: "السلام علیکم، رفتہ اسٹور میں کال کرنے کا شکریہ۔ جی بتائیں، میں آپ کی کیا مدد کر سکتی ہوں؟", en: "Hello, welcome to Rafta Store. How can I help you?"}

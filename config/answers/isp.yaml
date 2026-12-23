@@ -1,0 +1,56 @@
+- fact: 'Basic package: 10 Mbps, 1800 rupees per month, unlimited data.'
+  ur: بیسک پیکیج میں 10 ایم بی پی ایس، 1800 روپے ماہانہ، اور انلمیٹ ڈیٹا شامل ہے۔
+  en: The Basic package offers 10 Mbps for 1800 rupees per month with unlimited data.
+  checked: 2
+- fact: 'Family package: 25 Mbps, 2700 rupees per month, unlimited data.'
+  ur: فیملی پیکیج 25 ایم بی ایس پیڈ، مہینے کے 2700 روپے میں، ڈیٹا لامحدود ہے۔
+  en: The Family package offers 25 Mbps for 2700 rupees per month with unlimited data.
+  checked: 2
+- fact: 'Pro package: 50 Mbps, 4500 rupees per month, unlimited data, includes a free static IP.'
+  ur: پرو پیکیج 50 ایم بی پی ایس ہے، مہینے کا 4500 روپے، ڈیٹا انلمٹ ہے اور اس میں فری سٹیٹک آئی پی بھی شامل ہے۔
+  en: The Pro package offers 50 Mbps for 4500 rupees per month, which includes unlimited data and a free static IP.
+  checked: 2
+- fact: Installation costs 3000 rupees and is done within 3 working days.
+  ur: انسٹالیشن کا خرچہ 3000 روپے ہے اور یہ 3 ورکنگ ڈیز میں ہو جاتا ہے۔
+  en: The installation costs 3000 rupees and is completed within 3 working days.
+  checked: 2
+- fact: The router is free with a 12 month contract; otherwise it costs 5500 rupees.
+  ur: 12 مہینے کے کنٹریکٹ پر راؤٹر مفت ہے، ورنہ اس کی قیمت 5500 روپے ہے۔
+  en: The router is free with a 12 month contract, but it costs 5500 rupees otherwise.
+  checked: 2
+- fact: Service is available in Lahore, Faisalabad and Multan. It is not available in Karachi or Islamabad.
+  ur: ہماری سروس لاہور، فیصل آباد اور ملتان میں دستیاب ہے۔ یہ کراچی یا اسلام آباد میں دستیاب نہیں ہے۔
+  en: Service is available in Lahore, Faisalabad, and Multan. It is not available in Karachi or Islamabad.
+  checked: 2
+- fact: Bills are due on the 10th of every month. The late fee is 200 rupees.
+  en: Your bills are due on the 10th of every month, and the late fee is 200 rupees.
+  checked: 2
+  ur: بل ہر مہینے کی 10 تاریخ تک جمع کروانا ہوتا ہے۔ دیر ہونے پر 200 روپے لیٹ فیس لگتی ہے۔
+- fact: Bills can be paid by Easypaisa, JazzCash, bank transfer or at the office.
+  ur: آپ اپنے بل ایزی پیسہ، جاز کیش، بینک ٹرانسفر یا آفس پر بھی ادا کر سکتے ہیں۔
+  en: You can pay your bills using Easypaisa, JazzCash, bank transfer, or at the office.
+  checked: 2
+- fact: Changing the package is free once a month and takes effect the next day.
+  ur: ہر مہینے ایک بار پیکیج تبدیل کرنا مفت ہے اور یہ اگلے دن سے لاگو ہو جائے گا۔
+  en: Changing your package is free once a month, and it takes effect the next day.
+  checked: 2
+- fact: To close the connection, give 15 days notice; the 2000 rupee security deposit is returned.
+  ur: کنکشن بند کرنے کے لیے 15 دن کا نوٹس دیں، 2000 روپے کی سیکیورٹی ڈیپازٹ واپس کر دی جائے گی۔
+  en: To close the connection, please give 15 days notice, and your 2000 rupee security deposit will be returned.
+  checked: 2
+- fact: The support line is open 24 hours. The office is open Monday to Friday, 10 am to 6 pm.
+  ur: سپورٹ لائن 24 گھنٹے کھلی رہتی ہے۔ آفس پیر سے جمعہ، صبح 10 بجے سے شام 6 بجے تک کھلا ہے۔
+  en: Our support line is open 24 hours. The office hours are Monday to Friday, 10 am to 6 pm.
+  checked: 2
+- fact: Faults are fixed within 12 hours.
+  ur: خرابی 12 گھنٹوں کے اندر ٹھیک کر دی جاتی ہے۔
+  en: Fault fixes are completed within 12 hours.
+  checked: 2
+- fact: If the internet stops, first switch the router off for 30 seconds and on again.
+  ur: اگر انٹرنیٹ بند ہو جائے تو پہلے راؤٹر کو 30 سیکنڈ کے لیے بند کریں اور پھر دوبارہ آن کریں۔
+  en: If your internet stops, please switch the router off for 30 seconds and then switch it back on.
+  checked: 2
+- fact: The router light should be green. A red light means a line fault.
+  ur: راؤٹر کی لائٹ سبز ہونی چاہیے۔ اگر لال لائٹ ہے تو لائن میں کوئی خرابی ہے۔
+  en: The router light should be green. If it's red, that means there's a line fault.
+  checked: 2
