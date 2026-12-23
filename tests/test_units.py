@@ -73,6 +73,14 @@ def test_questions_about_ai_are_not_about_us():
     from voiceagent.brain import ROBOT
     assert not ROBOT.search("can you connect ai to our software") and not ROBOT.search("کیا آپ اے آئی کی سروس دیتے ہیں") and ROBOT.search("are you a robot") and ROBOT.search("کیا آپ اے آئی ہیں")
 
+def test_misheard_ceo():
+    from voiceagent.brain import ASKS
+    q, v = next(x for x in ASKS if x[0].search("آپ کے سیو کا نام کیا ہے")); assert not v.search("Our company is also written as TBC.") and v.search("The CEO is Ali Khan.")
+
+def test_inquiry_form_with_field_named_details():
+    a = agent(); t = dict(name="ask", slots=[dict(name="name", type="name", ask=dict(ur="نام؟", en="Name?")), dict(name="details", type="text", ask=dict(ur="تفصیل؟", en="Details?"))], confirm=dict(ur="{name}، {details}۔ بھیج دوں؟", en="{name}, {details}. Send it?"), success=dict(ur="شکریہ", en="Thanks"), backend=dict(type="save"), description="x")
+    a.tools["ask"] = t; assert a._confirm(t, {"v": {"name": "Ali", "details": "an app"}}, "en") == "Ali, an app. Send it?"
+
 def test_quote_prices():
     a = agent(); a.kb.facts = [("", "Pricing depends on scope, so the team prepares a proposal."), ("", "We build apps.")]; a.kb.allw = [{"pricing"}, {"apps"}]
     assert a.pricing("How much is an app?") == 0 and a.pricing("Do you build apps?") is None

@@ -55,7 +55,7 @@ ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
     (r"کتنے (روپے|پیسے)|قیمت|کرایہ(?! نام)|چارجز|فیس کتنی|پیسے (لگ|دین)|\bprice\b|\bcost\b|\bfee\b|kitne (ka|ki|paise)|how much (is|does|are|for|will|do)", r"rupee|free|percent|charge|pric|instal|proposal|quot|\brates?\b|dollar"),
     (r"کتنے بجے|کس وقت|what time|kitne baje", r"\bam\b|\bpm\b|noon|night|hour|minute"), (r"کتنے دن|کتنی دیر|کتنا (وقت|ٹائم)|how long", r"day|hour|minute|month|week|year"),
     (r"\bلیٹر\b|litre|liter", r"litre"), (r"کتنے (کلو|کے جی)|how (heavy|many kilos)", r"kg|kilo"), (r"کتنے مہینے|کتنے ماہ", r"month|year"), (r"\bرنگ\b|colou?r", r"colou?r|black|white|blue|red|green|grey|silver"),
-    (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"سی ای او|مالک|\bceo\b|\bowner\b|founder|director|ڈائریکٹر", r"\bceo\b|\bown(er|s|ed)\b|founder|director|chief"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
+    (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"سی ای او|سی ای و|\bسیو کا|سی او کا|مالک|\bceo\b|\bowner\b|founder|director|ڈائریکٹر", r"\bceo\b|\bown(er|s|ed)\b|founder|director|chief"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
 NOINFO = re.compile(r"(معلومات|ذکر|تفصیل|بتایا).{0,18}(نہیں|دستیاب نہ)|not (mentioned|specified|provided|listed|stated)|no information|don.t have (that )?info")
 NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up to|minimum|within|between|\bto\b", re.I)
 BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
@@ -233,6 +233,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
         if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(n)) and self.kb.embed and self.learned: 
             if s.memo[0] != n: s.memo = (n, self.kb.sure(text))
             i = s.memo[1]
+            if re.search(r"(?<!کمپنی )(?<!آپ )(کا|کے) نام (کیا|بتا)", n): i = None  # somebody's name: only the model may decide
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
 
@@ -525,7 +526,7 @@ If several fit, choose the one that answers most directly."""
             d = self._desc({"resource": v[t["backend"]["resource"]], "date": v["date"], "time": v["time"]}, l)
             return f"{v['name']} کے نام سے {d} کی بکنگ کر دوں؟" if l == "ur" else f"Shall I book {v['name']} with {d}?"
         p = (", " if l == "en" else "، ").join(self._sayslot(x, v[x["name"]], l) for x in t["slots"])
-        return t.get("confirm", {}).get(l, "{details}۔ یہ ٹھیک ہے؟" if l == "ur" else "{details}. Is that correct?").format(details=p, **v)
+        return t.get("confirm", {}).get(l, "{details}۔ یہ ٹھیک ہے؟" if l == "ur" else "{details}. Is that correct?").format(**{"details": p, **v})
 
     def _sayslot(self, x, v, l):
         if x["type"] == "choice": return next(o for o in x["options"] if o["value"] == v).get("say", {}).get(l, v)

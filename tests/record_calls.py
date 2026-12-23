@@ -20,10 +20,12 @@ async def main(id, out, which):
         v, who, turns = CALLS[k]; man = v == "omar"; c = yaml.safe_load(open(f"{R}/config/agents/{id}.yaml")); ur, en = c["company"]["ur"], c["company"]["en"]; n = {"sana": ("ثنا", "Sana"), "hina": ("حنا", "Hina"), "omar": ("عمر", "Omar")}[v]
         c["persona"] = dict(name=dict(ur=n[0], en=n[1]), gender="male" if man else "female"); c["greeting"]["ur"] = f"السلام علیکم، {ur} سے {n[0]} بات کر {'رہا' if man else 'رہی'} ہوں۔ جی بتائیں، میں آپ کی کیا مدد کر {'سکتا' if man else 'سکتی'} ہوں؟"
         f = f"{tmp}/{id}-{v}.yaml"; yaml.safe_dump(c, open(f, "w"), allow_unicode=True); a = Agent(f, Store(f"{tmp}/{time.time()}.db"), llm, emb, R)
-        tts = TTS(R + "/models", ur=v, en=v, keep=f"{tmp}/speech"); [tts.record(t, l) for l in ("ur", "en") for t in [*a.phrases(l), *(male(x) if man and l == "ur" else x for x in Call.FILL[l]), *(x[l] for x in a.cards if x.get(l) and (len(a.cards) < 60 or l == ("ur" if is_urdu(turns[1][0]) else "en")))]]; tts.record(c["greeting"]["ur"], "ur"); [tts(t, l) for l in ("ur", "en") for t in a.phrases(l)]
+        tts = TTS(R + "/models", ur=v, en=v, keep=f"{tmp}/speech"); [tts.record(t, l) for l in ("ur", "en") for t in [*a.phrases(l), *(male(x) if man and l == "ur" else x for x in Call.FILL[l]), *(x[l] for x in a.cards if x.get(l) and (len(a.cards) < 60 or k != "t3" and l == ("ur" if is_urdu(turns[1][0]) else "en")))]]; tts.record(c["greeting"]["ur"], "ur"); [tts(t, l) for l in ("ur", "en") for t in a.phrases(l)]
         await llm.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=0, max_tokens=1, wait=180); a.saved = f"demo-{v}.bin"; await llm.slot(0, "save", a.saved); a.kb.traits("test"); len(a.cards) > 60 and await a.pick("hello there"); stt(tts(a.phrases("ur")[0], "ur"), None)
         X = [C(who, t) for t, _ in turns]; e = Engine(stt, tts); e.slots.append(0); line = L.Line(); rec = f"{tmp}/rec-{v}"; shutil.rmtree(rec, ignore_errors=True)
+        spoke = [0, 0]
         async def on(x):
+            if x["type"] == "agent": spoke[0] += 1; spoke[1] = time.monotonic()
             if x["type"] in ("caller", "agent", "interrupted", "transfer", "end"): print(f"  {time.monotonic() - t0:5.1f}s {x['type']}: {x.get('text', x.get('latency_ms', ''))}", flush=True)
         t0 = time.monotonic(); call = Call(e, a, line, 8000, record=rec, on_event=on); q = []; done = False; rng = np.random.default_rng(1); print(f"== {k} {v}")
         async def feed():
@@ -32,14 +34,16 @@ async def main(id, out, which):
         async def until(g, s):
             z = time.monotonic() + s
             while not g() and time.monotonic() < z and not line.end: await asyncio.sleep(.02)
-        ts = [asyncio.create_task(call.run()), asyncio.create_task(feed())]; m = 0
+        ts = [asyncio.create_task(call.run()), asyncio.create_task(feed())]; m = 0; n0 = 0
         for (t, cut), x in zip(turns, X):
             await until(lambda: len(line.t) > m, 15)
+            await until(lambda: spoke[0] > n0 and line.t and line.t[-1] > spoke[1] + .3, 15)  # the real answer has begun, not only a "ji"
             if cut: await asyncio.sleep(cut)
             else: await until(lambda: line.t and time.monotonic() - line.t[-1] > 2.2 and not (call.job and not call.job.done()), 25)
-            x = np.pad(x, (0, -len(x) % 160)); q.extend(x.reshape(-1, 160)); await asyncio.sleep(len(x) / 8000); m = len(line.t)
+            x = np.pad(x, (0, -len(x) % 160)); q.extend(x.reshape(-1, 160)); await asyncio.sleep(len(x) / 8000); m = len(line.t); n0 = spoke[0]
         await until(lambda: False, 10); await asyncio.sleep(.5); done = True; call.closed.set(); await asyncio.gather(*ts, return_exceptions=True)
         w = wave.open(glob.glob(rec + "/*.wav")[0]); y = np.frombuffer(w.readframes(w.getnframes()), "i2").reshape(-1, 2).astype("f4").sum(1); z = np.flatnonzero(np.abs(y) > 900); y = y[max(0, z[0] - 1600):z[-1] + 4000]
         o = wave.open(f"{out}/call_{k}_{v}.wav", "wb"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(8000); o.writeframes(np.clip(y, -32000, 32000).astype("i2").tobytes()); o.close()
     await llm.close()
+import logging; os.environ.get("VOICE_DEBUG") and logging.basicConfig(level=logging.INFO, format="%(relativeCreated)d %(name)s %(message)s")
 asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3:] or list("abc")))

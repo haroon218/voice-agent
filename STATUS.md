@@ -40,12 +40,14 @@ cost right answers (it was 163), so the rule that caused it was removed. **Not m
 ## A real company's document (about 250 facts, technical, English; tested as text)
 | Test | Result |
 |---|---|
-| First try, 60 questions in Urdu and English | 47 right, median 9.5 s where the model was needed |
-| Same 60 after fixes | 55 right, median 2.0 s |
-| 40 new questions, before the last fixes | 30 right |
-| Same 40 after them | 34 right, median 2.0 s; the questions had been seen by then, so this is not a fresh score |
+| First try, 60 questions in Urdu and English | 47 right, median 9.5 s |
+| 40 new questions, first time asked | 30 right, median 3.0 s |
+| Final version, the same 60 | 57 right, median 2.0 s |
+| Final version, the same 40 | 35 right, median 2.1 s |
+| Voice calls (3 recorded, synthetic callers): end of question to the real answer | 2.2 to 7.1 s when the model is needed, 0.4 to 1.2 s when not |
 | Prices, promises, names or offices that are not in the document | never invented in any run |
 
+- The final scores are on questions already used while fixing, so a fresh set would score somewhat lower.
 - Learning took about 65 minutes for 249 facts on 4 cores, once. Turning the document into facts took 14 minutes.
 - Several facts were merged or reworded by hand, and 27 of 241 Urdu answers were corrected by hand after reading all of them. Expect to
   do the same for every company: the learner still writes some odd or slightly wrong sentences.

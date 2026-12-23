@@ -86,7 +86,7 @@ class Call:
             self.pre.append(c); v = sum(self.ms for s, _ in self.hist if s)
             if v >= (self.BARGE_MS if self.agent_audible else 96) and sp:
                 if self.agent_audible and self._echo(np.concatenate([x for _, x in self.hist])): self.hist.clear(); return
-                self.sure = False; self.talking = True; self.utt = list(self.pre); self.pre.clear(); self.voiced, self.quiet = v, 0; self.last = now; self.idle = 0
+                self.sure = False; self.talking = True; w = getattr(self, "warming", None); w and w.cancel(); self.utt = list(self.pre); self.pre.clear(); self.voiced, self.quiet = v, 0; self.last = now; self.idle = 0
                 if self.agent_audible: self._interrupt(now, v)
                 elif self.job and not self.job.done() and self.commit.is_set() and not self.said:  # caller goes on before we answered: hear it all as one turn
                     self._drop(); self.utt = self.prev + self.utt
@@ -131,6 +131,7 @@ class Call:
                 return
             if cut and len(cut) > 25 and not s.pending and not s.form and LISTENING.fullmatch(norm(h.text)):  # "acha", "ji": the caller is following along, so go on
                 await commit.wait(); self.out.extend(cut); self.pause_reply = None; await self.event("caller", text=h.text, lang=h.lang, note="listening, went on speaking"); return
+            if s.form and h.lang != s.lang and (len(h.text.split()) < 5 or h.lang == "en" and len(re.findall(r"\b(the|is|are|i|my|we|our|want|need|for|to|and|please|can|would|in|of|a|it)\b", h.text.lower())) < 2): h.lang = s.lang  # "Pakistan", "mobile app": a short answer to our question, not a wish to change the language
             if await self.e.run(self.a.instant, s, h.text, h.lang if h.lang in self.a.c["languages"] else s.lang) is not None: self.sure = True
             self.pause_reply = None; first = True; st = {"first": True}; fl = asyncio.create_task(self._fill(end, commit, h.lang if h.lang in self.FILL else s.lang, st))
             async for a in self.a.turn(s, h.text, h.lang, commit):
@@ -144,7 +145,7 @@ class Call:
                     await self._queue(a, w)
                 elif isinstance(a, Transfer): await self._drain(); self.outcome = "transferred: " + a.reason; await self.event("transfer", reason=a.reason); await self.t.transfer(self.a.c.get("transfer", {})); self.closed.set()
                 else: await self._drain(); self.outcome = "completed"; await self.t.hangup(); self.closed.set()
-            self.s = s; asyncio.create_task(self._warm(s))
+            self.s = s; self.warming = asyncio.create_task(self._warm(s))
         except asyncio.CancelledError: raise
         except Exception:
             log.exception("reply failed"); await commit.wait(); await self._queue(self.a.ph("toolfail", s.lang)); await self._drain(); self.outcome = "transferred: error"; await self.t.transfer(self.a.c.get("transfer", {})); self.closed.set()
