@@ -82,7 +82,7 @@ class TTS:
         self.cached = functools.lru_cache(512)(self._say)
 
     def _file(self, text, lang):
-        import hashlib; v = self.voices[lang]; k = f"{v.name}|{v.cfg}|{speakable(text, lang, self.lex[lang])}"; return f"{self.keep}/{hashlib.sha1(k.encode()).hexdigest()}.npy"
+        import hashlib; v = self.voices[lang]; t = speakable(text, lang, self.lex[lang]); k = f"{v.name}|{v.cfg}|{to_hindi(t) if lang == 'ur' else t}"; return f"{self.keep}/{hashlib.sha1(k.encode()).hexdigest()}.npy"
 
     def record(self, text, lang):
         """Keep a fixed sentence on disk, so a restart does not speak it all again."""

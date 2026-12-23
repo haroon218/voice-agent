@@ -9,7 +9,7 @@ ASP = {"ब": "भ", "प": "फ", "त": "थ", "ट": "ठ", "ज": "झ", "�
 @functools.lru_cache(1)
 def lexicon():
     d = {}
-    for f in ("ur2hi.tsv", "ur2hi_learned.txt", "ur2hi_fixed.txt"):  # later files win
+    for f in ("ur2hi.tsv", "ur2hi_learned.txt", "ur2hi_fixed.txt", "ur2hi_core.txt"):  # later files win
         if not os.path.exists(f"{R}/config/{f}"): continue
         for l in open(f"{R}/config/{f}", encoding="utf8"):
             if l.strip() and l[0] != "#": u, h = l.split(); d[u] = h
@@ -37,9 +37,12 @@ def guess(w):
 
 
 COMMON = {"گیا", "گئی", "گئے", "والا", "والی", "والے", "نامہ", "خانہ", "دار", "گاہ", "کیا", "ہوں", "رہا", "رہی", "رہے"}
+GLUE = ("گیا", "گئی", "گئے", "گا", "گی", "گے", "جائے", "جاتا", "جاتی", "رہا", "رہی", "رہے", "دیا", "دیں", "دی")
 def word(w):
-    d = lexicon(); w = w.replace("ۓ", "ئے")
-    if w in d: return d[w]
+    d = lexicon(); w = w.replace("ۓ", "ئے").translate({0x64a: "ی", 0x643: "ک", 0x647: "ہ", 0x649: "ی"})  # Arabic keyboards
+    for a in ("ہو", "کر"):  # ہوگیا، کردیا، کررہے: two words written as one
+        if w[:2] == a and w[2:] in GLUE and w not in ("ہوگا", "ہوگی", "ہوگے"): return d[a] + " " + d[w[2:]]
+    if w in d: return d[w].replace("-", " ")
     b = re.sub("[\u0610-\u061a\u064b-\u065f\u0670]", "", w)
     if b in d: return d[b]
     if len(b) > 3 and b[-3:] in ("اوں", "اؤں"): return re.sub("ा$|$", "", word(b[:-2]), count=1).rstrip("ा") + "ाऊँ"  # جاؤں، بتاؤں
@@ -71,6 +74,7 @@ def english(w):
     return out
 
 
+JOIN = {"آپ", "ہم", "تم", "مجھ", "اس", "ان", "جس", "کس", "جن", "کن", "میں"}; POST = {"کا", "کی", "کے", "کو", "سے", "نے"}
 I_NEXT = {"نے", "آپ", "اپنی", "اپنا", "اپنے", "ابھی", "خود", "ہوں", "یہ", "بھی", "ثنا", "تو"}
 def to_hindi(text):
     out = []
@@ -85,7 +89,12 @@ def to_hindi(text):
             elif x == "کیا": h = "किया" if nx in ("گیا", "جا", "جاتا", "جائے", "ہے", "تھا", "کریں", "ہوا") and pv and pv not in ("تو", "کہ", "اور", "یہ", "وہ", "آپ", "جی", "کا", "نام", "پتہ", "نمبر", "وقت") else "क्या"
             elif x == "ان" and nx in ("کے", "کی", "کا", "سے", "میں", "کو", "پر"): h = "उन" if not nx == "میں" else "इन"
             elif x == "اس" and nx == "کا" and pv == "": h = "इस"
+            elif x == "ہوں" and nx in ("گے", "گی", "گا") and pv != "میں" and not (nx != "گے" and "میں" in w[:1]): h = "हों"  # ہوں گے: "will be", not "I am"
+            elif x == "بیچ" and pv in ("کے", "درمیان"): h = "बीच"
+            elif x == "رہیں" and nx in ("تھیں", "ہیں"): h = "रहीं"
+            elif x == "السلام" and pv == "وعلیکم": h = "अस्सलाम"
             else: h = word(x)
+            if r and pv in JOIN and x in POST and (pv != "میں" or x == "نے"): r[-1] += h; continue  # "آپ کا" is said, and written in Hindi, as one word
             r.append(h)
         out.append(" ".join(r) + " " if True else "")
     return re.sub(r"\s+([,.?!])", r"\1", re.sub(r"(?<=\S) (गा|गे|गी)(?=[ ,.?!]|$)", r"\1", re.sub(r" +", " ", "".join(out)))).strip()
