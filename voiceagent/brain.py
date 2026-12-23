@@ -51,11 +51,18 @@ SPEAK = re.compile(r"(انگلش|انگریزی|انگلیش|اردو).{0,12}(ب
 GREET = re.compile(r"(as+ala+i?m?u?|asalai?|as ?salam|salam) ?(o |u )?(a?lai?kum|kum)|(السلام|اسلام|سلام) ?(و ?)?(علیکم|وعلیکم)?|ہیلو|ہیلو ہیلو|hello|hi|hey|assalam o alaikum|salam")
 CONTEXT = re.compile(r"\b(اور|ان|اس|یہ|وہ|انہیں|اسے|پھر|and|it|that|this|he|she|they|his|her|their|then|there)\b")
 # What kind of value a question asks for, and what the fact must then contain
+HI = re.compile(r"^\W*(hello|hi|hey|assalam\S* \S*laikum|(ا?ل?سلام) (و )?علیکم|ہیلو)[\s,.!۔،]+(?=(\S+\s+){2,}\S)", re.I)  # a greeting before a question
+HEARD = [(a, re.compile(x, re.I)) for a, x in (("AI", r"\b(the|an?) eye\b|\b(GI|CI|A\. ?I\.?)(?=\W|$)"), ("SEO", r"\ba CO\b|\bCEO(?= (take|service|result|work|audit))|\bS\. ?E\. ?O\.?|\bthe CO\b"), ("CRM", r"\bsee? ?(are|r) ?(m|em)\b"), ("ERP", r"\be ?are ?(p|pea)\b"))]
+OVERVIEW = re.compile(r"(so |hi )?(what|which)( exactly)?( kinds? of| type of)? (services|work|business) (do|does) (you|your company)( guys| people)? (offer|provide|do|have)|(so )?what( exactly)? (do|does) (you|your company|the company)( guys| people)?( exactly)? (do|offer)|"
+    r"(آپ|آپ لوگ|آپ کی کمپنی|کمپنی|یہ کمپنی) (کیا|کون سا|کیا کیا) (کام )?(کرتے|کرتی) (ہیں|ہے)|آپ( لوگ)? (کیا کیا|کیا|کون کون سی|کون سی) (سروسز|سروس|خدمات) (دیتے|فراہم کرتے) ہیں|آپ کی (سروسز|خدمات) کیا( کیا)? ہیں")
+AND = re.compile(r"^(اور|and) (?=(\S+ ){4,}\S+$)")  # "and do you also ...": a full question of its own
 ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
     (r"کتنے (روپے|پیسے)|قیمت|کرایہ(?! نام)|چارجز|فیس کتنی|پیسے (لگ|دین)|\bprice\b|\bcost\b|\bfee\b|kitne (ka|ki|paise)|how much (is|does|are|for|will|do)", r"rupee|free|percent|charge|pric|instal|proposal|quot|\brates?\b|dollar"),
     (r"کتنے بجے|کس وقت|what time|kitne baje", r"\bam\b|\bpm\b|noon|night|hour|minute"), (r"کتنے دن|کتنی دیر|کتنا (وقت|ٹائم)|how long", r"day|hour|minute|month|week|year"),
     (r"\bلیٹر\b|litre|liter", r"litre"), (r"کتنے (کلو|کے جی)|how (heavy|many kilos)", r"kg|kilo"), (r"کتنے مہینے|کتنے ماہ", r"month|year"), (r"\bرنگ\b|colou?r", r"colou?r|black|white|blue|red|green|grey|silver"),
     (r"\bعمر کتنی|how old|\bage\b", r"years old|\bage"), (r"\bbrand\b|کمپنی کا ہے|برانڈ", r"brand|made by"), (r"سی ای او|سی ای و|\bسیو کا|سی او کا|مالک|\bceo\b|\bowner\b|founder|director|ڈائریکٹر", r"\bceo\b|\bown(er|s|ed)\b|founder|director|chief"), (r"پتہ کیا|ایڈریس کیا|address", r"address|road|street|near|\bat \d"))]
+ASKS += [(re.compile(r"تنخواہ|سیلری|\bsalar(y|ies)\b|\bwages?\b"), re.compile(r"salar|wage|rupee|per month", re.I)), (re.compile(r"(منیجر|مینیجر|مینجر|باس) (کا|کی|کے|کون)|manager s|\bboss\b|who is (the|your) manager"), re.compile(r"manager|\bboss\b", re.I))]
+PERSON = [(ASKS[-1][0], ASKS[-1][1]), (next(x[0] for x in ASKS if "ceo" in x[1].pattern), re.compile(r"\bceo\b|chief executive|\bowner (is|of)|\bowned by|founder|\b(managing )?director (is|of)", re.I))]  # somebody's name or number: when no fact mentions such a person, there is nothing to look for
 NOINFO = re.compile(r"(معلومات|ذکر|تفصیل|بتایا).{0,18}(نہیں|دستیاب نہ)|not (mentioned|specified|provided|listed|stated)|no information|don.t have (that )?info")
 NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up to|minimum|within|between|\bto\b", re.I)
 BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
@@ -99,6 +106,8 @@ class Agent:
         p = os.path.join(root, "config/answers", self.id + ".yaml"); by = {o["fact"]: o for o in yaml.safe_load(open(p, encoding="utf8"))} if os.path.exists(p) else {}
         self.cards = [by.get(f, {}) for _, f in self.kb.facts]  # prepared, reviewed answers
         self.kb.add_answers(self.cards); self.words = {w for x in self.kb.allw for w in x if is_urdu(w)}; self.learned = any(c_.get("questions") for c_ in self.cards)
+        self.letters = {w for _, f in self.kb.facts for w in re.findall(r"\b[A-Z]{2,4}\b", f)}
+        self.amounts = any(re.search(r"(rs\.?|pkr|\$|usd|aed|€|£) ?\d|\d[\d,]* ?(rupees|dollars|pkr|usd|aed|euros?)", f, re.I) for _, f in self.kb.facts)  # does any fact name a price?
         self.pick_slot = None; self.last_near = (None, None)
         many = collections.Counter(norm(q) for c_ in self.cards for q in {norm(q): q for q in c_.get("questions", [])}.values())  # a question prepared for several facts is not clear: the model chooses
         self.quick = {(("ur" if is_urdu(q) else "en"), norm(q)): i for i, c_ in enumerate(self.cards) for q in c_.get("questions", []) if many[norm(q)] == 1}  # known question -> fact; repeats of a clear question need no model
@@ -223,7 +232,8 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             if handled: return
         known = None
         if self.picks(s, text):  # a large company: a quick look at the closest facts first
-            known = self.promise(text) if PROMISE.search(norm(text)) else None; known = await self.pick(text) if known is None else known; i = known if known is None or known >= 0 else None; i = self.pricing(text) if i is None and known != -2 else i
+            if any(q.search(norm(text)) and not any(v.search(f) for _, f in self.kb.facts) for q, v in PERSON) and not self.misheard(s, text): s.pending = "transfer?"; s.raw = "UNKNOWN"; s.sent = f"[Reply in {'Urdu' if l == 'ur' else 'English'}] {text}"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l); return
+            known = await self.promise(s, text, l); known = await self.pick(text) if known is None else known; i = known if known is None or known >= 0 else None; i = self.pricing(text) if i is None and known != -2 else i
             if i is None and known == -3 and not self.misheard(s, text): s.pending = "transfer?"; s.raw = "UNKNOWN"; s.sent = f"[Reply in {'Urdu' if l == 'ur' else 'English'}] {text}"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l); return  # the model and the search both say no
             if i is not None and self.cards[i].get(l):
                 s.told.append(i); s.raw = f"ANSWER [{i + 1}] "; s.topics.append(text); yield Say(self.cards[i][l], l, f"card-{self.id}-{i}"); return
@@ -232,13 +242,14 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
     def instant(self, s, text, l):
         """The fact that clearly answers this question, found without the language model; None when not sure."""
         if s.form or s.pending: return None
-        text = self.repair(text); n = norm(text); i = self.quick.get((l, n)); i = self.contact(n) if i is None else i
-        if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(n)) and self.kb.embed and self.learned: 
+        text = self.repair(text); n = norm(text); i = self.quick.get((l, n)); i = self.contact(n) if i is None else i; i = self.overview(n) if i is None else i
+        if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(AND.sub("", n))) and self.kb.embed and self.learned: 
             if s.memo[0] != n: s.memo = (n, self.kb.sure(text))
             i = s.memo[1]
             if i is None and len(self.kb.facts) > 60 and not WANTS.search(n) and self.alone(s, text): i = self.near(text)[2]
             if re.search(r"(?<!کمپنی )(?<!آپ )(کا|کے) نام (کیا|بتا)", n): i = None  # somebody's name: only the model may decide
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
+            if i is None and len(self.kb.facts) > 60 and self.alone(s, text) and ASKS[0][0].search(n) and not re.search(r"فری|مفت|\bfree\b|discount|ڈسکاؤنٹ|رعایت|تنخواہ|salary|\b\d", n) and not self.amounts: i = self.pricing(text); return i if i is not None and self.cards[i].get(l) and i not in s.told else None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
 
     PICK = """A caller asks a company a question. Below it are a few numbered facts of the company. Output the number of the fact that answers the question, or 0 if none does.
@@ -251,17 +262,19 @@ If several fit, choose the one that answers most directly."""
         if self.last_near[0] != text: self.last_near = (text, self.kb.ranked(text))
         return self.last_near[1]
 
-    def promise(self, text):
-        """"Can you guarantee it?" when the closest fact on that very thing says that nothing is guaranteed."""
-        if not PROMISE.search(norm(text)): return None
-        i = self.kb.traits(text)[0]; return i if re.search(r"not guarantee|no guarantee|cannot (guarantee|promise)", self.kb.facts[i][1], re.I) else None
+    async def promise(self, s, text, l):
+        """"Can you guarantee it?" when some fact says that nothing is guaranteed: one yes or no from the model whether that settles it."""
+        c = [i for i, (_, f) in enumerate(self.kb.facts) if re.search(r"not guarantee|no guarantee|cannot (guarantee|promise)", f, re.I)]
+        if not c or not PROMISE.search(norm(text)): return None
+        v = self.kb.embed(["query: " + text, *("passage: " + self.kb.facts[i][1] for i in c)]); k = v[1:] @ v[0]; i = c[int(k.argmax())]
+        return i if k.max() > 0.79 and await self._fits(s, self._messages(s, text, l)[0], text, [i]) else None
 
     def picks(self, s, text): return len(self.kb.facts) > 60 and self.kb.embed and hasattr(self.llm, "slots") and len(norm(text).split()) >= 3 and self.alone(s, text)
 
     async def pick(self, text, n=6):
         """The one of the closest facts that answers, by a short question in its own model slot (the last one). -1: none does. -2: the caller wants something done."""
         if self.pick_slot is None: self.pick_slot = await self.llm.slots() - 1
-        near, top, _ = await asyncio.to_thread(self.near, text); near = near[:n]; y = self.PICK + (f"\nOutput 9 only if the caller asks for one of these actions: {'; '.join(t['description'] for t in self.tools.values())}" if self.tools else "")
+        near, top, _ = await asyncio.to_thread(self.near, text); near = near[:n]; n = len(near); y = self.PICK + (f"\nOutput 9 only if the caller asks for one of these actions: {'; '.join(t['description'] for t in self.tools.values())}" if self.tools else "")
         r = await self.llm.text([{"role": "system", "content": y}, {"role": "user", "content": f"Question: {text}\n" + "\n".join(f"{k + 1}. {self.kb.facts[i][1]}" for k, i in enumerate(near))}], slot=self.pick_slot, grammar=f"root ::= [0-{n}]" + (' | "9"' if self.tools else ""), max_tokens=2)
         if r == "9": return -2
         i = near[int(r) - 1] if r in map(str, range(1, n + 1)) else -1
@@ -273,11 +286,18 @@ If several fit, choose the one that answers most directly."""
     def contact(self, n):
         """"What is your email / website?" when the company has exactly one."""
         if len(n.split()) > 9 or not re.search(r"کیا ہے|بتا|دے د|دیجیے|چاہیے|what|give|tell|have", n): return None
-        for ask, got in ((r"ای میل|\be ?mail\b", r"[\w.+-]+@[\w.-]+\w"), (r"(آپ کی|کمپنی کی|اپنی) ویب سائٹ (کیا|کا|بتا|کون)|your website( address)?$", r"https?://[\w.-]+/?(?=[.\s]|$)")):
+        for ask, got in ((r"ای میل|\be ?mail\b", r"[\w.+-]+@[\w-]+\.[\w.-]*\w"), (r"(آپ کی|کمپنی کی|اپنی) ویب سائٹ (کیا|کا|بتا|کون)|your website( address)?$", r"https?://[\w.-]+/?(?=[.\s]|$)")):
             if re.search(ask, n):
                 hit = [(i, m) for i, (_, f) in enumerate(self.kb.facts) for m in re.findall(got, f)]
+                own = [h for h in hit if "http" in got and re.search(r"website", self.kb.facts[h[0]][1], re.I) and self.c["company"]["en"].lower() in self.kb.facts[h[0]][1].lower()]; hit = own or hit  # not the site of one of its products
                 if hit and len({m.lower().rstrip("/") for _, m in hit}) == 1: return min((i for i, _ in hit), key=lambda i: len(self.kb.facts[i][1]))
         return None
+
+    def overview(self, n):
+        """"What do you do?", "What services do you offer?": a large company has a dozen facts about services, but the answer is the one about the whole company."""
+        if len(self.kb.facts) <= 60 or not OVERVIEW.fullmatch(n): return None
+        c = self.c["company"]["en"].lower(); L = [i for i, (_, f) in enumerate(self.kb.facts) if f.lower().startswith((c, "we ", "the company")) and re.search(r"\b(is an? .*(company|firm|agency|provider)|provides|offers?|builds|sells)\b", f) and len(f.split()) <= 45]
+        return max(L, key=lambda i: (c in self.kb.facts[i][1].lower(), self.kb.facts[i][1].count(",")), default=None)
 
     def pricing(self, text):
         """Businesses that price by quote: any price question gets that answer, never a bare "I don't know"."""
@@ -293,7 +313,12 @@ If several fit, choose the one that answers most directly."""
 
     def repair(self, text):
         """A misheard word becomes the closest-sounding word of this company's knowledge, as a person who knows the business would guess."""
-        if not is_urdu(text): return text
+        text = HI.sub("", text)
+        if not is_urdu(text):
+            for a, x in HEARD:  # letters are misheard as words; put right only when this company uses them
+                if a in self.letters: text = x.sub(a, text)
+            return text
+        text = re.sub(r"\b(آپ|اپ|تمہار[یا]) کی پنی\b", "آپ کی کمپنی", text)
         for w in self.odd(text):
             r, b = max(((SequenceMatcher(None, w.translate(SOUND), o.translate(SOUND)).ratio(), o) for o in self.words if len(o) > 3), default=(0, ""))
             if r >= 0.8: text = " ".join(b if norm(x) == w else x for x in text.split())
@@ -307,7 +332,7 @@ If several fit, choose the one that answers most directly."""
         """Does the question make sense without the conversation? Then it is judged without it: earlier answers tempt the model to answer again."""
         if not s.log: return True
         if s.form or s.pending or not self.learned: return False
-        n = norm(text); return not CONTEXT.search(n) and any(len(w) > 2 and w not in COMMON and not BARE.fullmatch(w) for w in n.split()) and len(n.split()) >= 3
+        n = AND.sub("", norm(text)); return not CONTEXT.search(n) and any(len(w) > 2 and w not in COMMON and not BARE.fullmatch(w) for w in n.split()) and len(n.split()) >= 3
 
     def _messages(self, s, text, l):
         now = self.now(); m = [{"role": "system", "content": self.system}]; ctx = ""

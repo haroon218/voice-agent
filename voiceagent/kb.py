@@ -87,8 +87,9 @@ class Knowledge:
         c = self.search(q, near); rank = getattr(self.embed, "rank", None)
         if not rank: return c[:k], None, None
         l = "ur" if is_urdu(q) else "en"; s = rank(q, [f"{self.facts[i][1]} {self.cards[i].get(l, '')}" for i in c]); o = np.argsort(-s); i, x = self.traits(q)
-        sure = c[o[0]] if c[o[0]] == i and not x[8] and s[o[0]] > self.CLEAR[0] and (len(c) < 2 or s[o[0]] - s[o[1]] > self.CLEAR[1]) else None
-        keep = {c[j] for j in o[:k]}; return [i for i in c if i in keep], float(s[o[0]]), sure
+        lead = s[o[0]] - s[o[1]] if len(c) > 1 else 9; same = c[o[0]] == i and not x[8]
+        sure = i if not x[8] and x[2] > 0.97 or same and (s[o[0]] > self.CLEAR[0] and lead > self.CLEAR[1] or s[o[0]] > 0 and x[2] > 0.91) else None  # nearly word for word a prepared question; or a clear lead; or a strong match where two facts say the same
+        keep = {c[j] for j in o[:k] if s[j] > s[o[0]] - 3}; return [i for i in c if i in keep], float(s[o[0]]), sure
     CLEAR = (-3.0, 1.0)  # score of the best fact, and its lead over the next one
 
     def block(self, ids):

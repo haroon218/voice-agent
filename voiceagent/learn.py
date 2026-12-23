@@ -104,6 +104,16 @@ async def _learn_fact(llm, company, head, fact, english, slots, base):
     return {"fact": fact, "en": fact, "questions": [], "checked": 0, "failed": why}
 
 
+async def english_questions(llm, company, head, fact, slot=0):
+    """Three short questions a caller would ask in English. With them most English questions are answered at once, without the language model."""
+    r = await llm.text([{"role": "system", "content": "You help a company's phone agent. Write three different short questions that callers would say in English on the phone and that this one fact answers completely. Everyday spoken words, 4 to 12 words each. Name the thing asked about, never only \"it\" or \"this service\". Speak to the company as \"you\": never say its name. Do not put the answer in the question. One question per line."},
+                        {"role": "user", "content": f"Company: {company}\n{'Topic: ' + head + chr(10) if head else ''}Fact: {fact}"}], slot=slot, grammar='root ::= q "\\n" q "\\n" q "\\n"\nq ::= [A-Z] [^\\n?]{8,90} "?"', max_tokens=90, wait=120)
+    out = []
+    for q in r.split("\n"):
+        if len(q.split()) >= 3 and not re.search(r"\b(this|these|that) (service|company|fact|product)\b|\bthe fact\b", q, re.I) and norm(q) not in map(norm, out): out.append(q.strip())
+    return out
+
+
 def read_document(path):
     """Plain text of a .txt, .md, .csv, .html, .docx or .pdf file."""
     import html, zipfile; e = path.lower().rsplit(".", 1)[-1]

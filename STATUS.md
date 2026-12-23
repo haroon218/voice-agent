@@ -44,7 +44,10 @@ cost right answers (it was 163), so the rule that caused it was removed. **Not m
 | 40 new questions, first time asked | 30 right, median 3.0 s |
 | Final version, the same 60 | 57 right, median 2.0 s |
 | Final version, the same 40 | 35 right, median 2.1 s |
-| Voice calls (3 recorded, synthetic callers): end of question to the real answer | 2.2 to 7.1 s when the model is needed, 0.4 to 1.2 s when not |
+| **After the speed work**, those 100 and 40 more | 129 of 140 right (126 before), median 0.2 s (2.1 s before), 90% within 3.0 s |
+| 30 questions never used before | 26 right on the first run, 28 after two fixes; all 8 without an answer declined |
+| Recorded Urdu call, question to real answer | 0.35 to 1.5 s (0.4 to 4.4 s before) |
+| Recorded English call | 0.9 to 2.7 s (1.2 to 7.1 s before) |
 | Prices, promises, names or offices that are not in the document | never invented in any run |
 
 - The final scores are on questions already used while fixing, so a fresh set would score somewhat lower.
@@ -53,6 +56,20 @@ cost right answers (it was 163), so the rule that caused it was removed. **Not m
   do the same for every company: the learner still writes some odd or slightly wrong sentences.
 - After changing facts, the first start needs about 2 minutes to read them; later starts load them from disk.
 - The first run also crashed on a dropped connection to the model server. Requests are now repeated once.
+
+## Interruptions (120 cases in real time, synthetic callers, final code)
+| While the agent is speaking | Before | Now |
+|---|---|---|
+| Caller asks something, or says a quick "no" / "stop" | stopped 30 of 30 | 30 of 30, median 0.15 s, slowest 0.40 s |
+| Caller asks something with a television on | question lost 15 of 15 | stopped and understood 15 of 15 |
+| Caller asks something over strong speakerphone echo | stopped too early 15 of 15 | understood 14 of 15, but 4 of them paused too early |
+| "ji", "acha", "okay" | gave up its answer 5 of 15 | 1 of 15 |
+| Cough (shaped noise, not real coughs) | 0 of 15 disturbed | 0 of 15 |
+| Television only | paused 15 of 15 | 0 of 15 |
+| Speakerphone echo only | gave up its answer 12 of 15 | 1 of 15 (2 more paused and went on) |
+
+A quiet caller over a television or strong echo is still often missed. A "no" cut very short may be taken for noise: the agent pauses, then goes on.
+In 16 further live calls it stopped 31 of 31 times, median 0.15 s, 95% within 0.21 s.
 
 ## Speech recognition
 Real recordings at telephone quality (FLEURS): 14.0% of Urdu words wrong, 6.7% of English words.

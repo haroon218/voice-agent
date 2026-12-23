@@ -60,6 +60,11 @@ exist, the agent asks once to repeat (`misheard`). Before anything else, `repair
    (the last one; `llm.sh` starts one more than the calls). This replaced two slower steps and found far more: 44 of 52 against 17 of 26.
    All facts stay in the main prompt up to 450. `pricing` answers any price question of a business that works by quote.
 
+11. **Speed and interruptions**: `Ranker` (kb.py) scores question and fact together in 0.15 s. When it agrees with the older search, a large
+   company's answer needs no language model (`Knowledge.ranked`). `learn.py` also prepares English questions. `call.py` learns the agent's own
+   echo and subtracts it (`_fit`, `_learn_echo`, `_cancel`); an echo path is believed only if it predicts sound it was not made from.
+   Background voices are told apart by loudness. Change these only with `tests/interrupt_sim.py` at LOUD=1, 0.3 and 0.12.
+
 ## Files
 | Path | Purpose |
 |---|---|
@@ -92,6 +97,7 @@ There is no GPU here, so no neural network was retrained. What is learned instea
 | `tests/niches/run_niches.py` | 600 unseen questions as text | 25 min |
 | `tests/niches/live_calls.py` | 200 real-time voice calls with interruptions; measures delay from the sound | 2 h |
 | `tests/niches/replay.py URL 1\|2` | what the recognizer heard in those calls, asked again as text | 8 min per half |
+| `tests/interrupt.py`, `tests/interrupt_sim.py` | 8 kinds of interruption, television and echo; real time, and fast without recognition | 4 min, 1 min |
 | `tests/ask.py ID "question"` | ask one company's agent as text | seconds |
 | `tests/record_calls.py ID OUT a b c` | records demo calls through the real engine | 1 min each |
 | `tests/live.py --sip` | calls through a real Asterisk | minutes |

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Download the models (about 6 GB) into models/. Safe to run again.
-set -e; cd "$(dirname "$0")/.."; mkdir -p models/e5; H=https://huggingface.co
+set -e; cd "$(dirname "$0")/.."; mkdir -p models/e5 models/rank; H=https://huggingface.co
 get() { [ -s "models/$1" ] || { echo "$1"; curl -fL --retry 4 -o "models/$1.part" "$H/$2" && mv "models/$1.part" "models/$1"; }; }
 get e4.gguf unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf
 get ggm.gguf umairmukati/urdu-gigaam/resolve/main/urdu-gigaam-Q8_0.gguf
@@ -9,6 +9,8 @@ get p600.gguf handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/main/parakeet-tdt
 get p110.gguf handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/main/parakeet-tdt_ctc-110m-Q8_0.gguf
 get e5/model.onnx intfloat/multilingual-e5-small/resolve/main/onnx/model_qint8_avx512_vnni.onnx
 get e5/tokenizer.json intfloat/multilingual-e5-small/resolve/main/onnx/tokenizer.json
+get rank/model.onnx cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/main/onnx/model_qint8_avx512_vnni.onnx  # Apache 2.0
+get rank/tokenizer.json cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/main/tokenizer.json
 mkdir -p models/supertonic; for f in duration_predictor.onnx text_encoder.onnx vector_estimator.onnx vocoder.onnx tts.json unicode_indexer.json; do get supertonic/$f Supertone/supertonic-3/resolve/main/onnx/$f; done
 get supertonic/LICENSE Supertone/supertonic-3/resolve/main/LICENSE
 # Lighter fallback voices, also used as callers in the tests

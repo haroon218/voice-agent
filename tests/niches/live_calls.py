@@ -2,7 +2,8 @@
 Every caller has one of 10 synthetic voices (never the agent's own), 8 kHz mu-law sound and line noise. In each call the caller
  1 talks over the greeting with a known question, 2 talks over that answer with a second known question, 3 waits, then asks something the company never told us.
 Timing comes from the sound itself, as the caller would hear it. Results: data/live_calls.jsonl"""
-import sys, os, json, asyncio, time, random, hashlib, numpy as np
+import sys, os; os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import json, asyncio, time, random, hashlib, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0] = [R, os.path.dirname(os.path.abspath(__file__))]
 import run_niches as N; from voiceagent.call import Call, Engine; from voiceagent.stt import STT; from voiceagent.tts import TTS, Blend; from voiceagent.audio import *; from voiceagent.text import is_urdu
 OUT = R + "/data/live_calls.jsonl"; rng = np.random.default_rng(5)

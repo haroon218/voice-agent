@@ -26,7 +26,7 @@ async def main(id, out, which):
         spoke = [0, 0]
         async def on(x):
             if x["type"] == "agent": spoke[0] += 1; spoke[1] = time.monotonic()
-            if x["type"] in ("caller", "agent", "interrupted", "transfer", "end"): print(f"  {time.monotonic() - t0:5.1f}s {x['type']}: {x.get('text', x.get('latency_ms', ''))}", flush=True)
+            if x["type"] in ("caller", "agent", "interrupted", "transfer", "end"): print(f"  {time.monotonic() - t0:5.1f}s {x['type']}: {x.get('text', x.get('latency_ms', ''))} {[x.get(k) for k in ('stt_ms', 'prepare_ms', 'response_ms')] if x['type'] == 'caller' and 'stt_ms' in x else ''}", flush=True)
         t0 = time.monotonic(); call = Call(e, a, line, 8000, record=rec, on_event=on); q = []; done = False; rng = np.random.default_rng(1); print(f"== {k} {v}")
         async def feed():
             t = time.monotonic()

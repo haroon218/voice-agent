@@ -81,6 +81,25 @@ def test_inquiry_form_with_field_named_details():
     a = agent(); t = dict(name="ask", slots=[dict(name="name", type="name", ask=dict(ur="نام؟", en="Name?")), dict(name="details", type="text", ask=dict(ur="تفصیل؟", en="Details?"))], confirm=dict(ur="{name}، {details}۔ بھیج دوں؟", en="{name}, {details}. Send it?"), success=dict(ur="شکریہ", en="Thanks"), backend=dict(type="save"), description="x")
     a.tools["ask"] = t; assert a._confirm(t, {"v": {"name": "Ali", "details": "an app"}}, "en") == "Ali, an app. Send it?"
 
+def test_email_is_not_confused_by_names():
+    a = agent(); a.kb.facts = [("", "We are a member of P@SHA."), ("", "Our email is info@shop.com.")]
+    assert a.contact(norm("آپ کی ای میل کیا ہے")) == 1
+
+def test_manager_is_not_the_office():
+    from voiceagent.brain import ASKS
+    q = norm("آپ کے منیجر کا نمبر کیا ہے"); assert any(x.search(q) and not y.search("Pakistan phone number is +92 423 210 9257.") for x, y in ASKS)
+
+def test_full_question_after_and():
+    a = agent(); a.learned = True; s, _ = a.start("x"); s.log = [{}]
+    assert a.alone(s, "اور پراجیکٹ کے بعد سپورٹ دیتے ہیں") and not a.alone(s, "اور اتوار کو") and not a.alone(s, "اور اس کی فیس کتنی ہے جی")
+    assert "کمپنی" in a.repair("آپ کی پنی کیا کام کرتی ہے")
+
+def test_greeting_and_misheard_letters():
+    a = agent(); a.letters = {"AI", "SEO"}
+    assert a.repair("Hello. What services do you offer?") == "What services do you offer?" and a.repair("Hello there") == "Hello there"
+    assert a.repair("Can you connect the eye to our software?") == "Can you connect AI to our software?" and "SEO take" in a.repair("How long does a CO take to work?")
+    a.letters = set(); assert "the eye" in a.repair("Can you check the eye please?")
+
 def test_quote_prices():
     a = agent(); a.kb.facts = [("", "Pricing depends on scope, so the team prepares a proposal."), ("", "We build apps.")]; a.kb.allw = [{"pricing"}, {"apps"}]
     assert a.pricing("How much is an app?") == 0 and a.pricing("Do you build apps?") is None

@@ -10,7 +10,7 @@ config/answers/<id>.yaml. Only new or changed facts are learned again. Read the 
 Uses the running model server (scripts/llm.sh); --url points it at a stronger model for better wording."""
 import argparse, asyncio, os, sys, time, yaml
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R)
-from voiceagent.llm import LLM; from voiceagent.kb import Knowledge, Embedder; from voiceagent.learn import learn_fact, learn_words, learn_names, read_document, tidy_document, to_facts
+from voiceagent.llm import LLM; from voiceagent.kb import Knowledge, Embedder; from voiceagent.learn import learn_fact, english_questions, learn_words, learn_names, read_document, tidy_document, to_facts
 from voiceagent.text import is_urdu, numbers
 A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 A.add_argument("id"); A.add_argument("--company"); A.add_argument("--company-ur"); A.add_argument("--facts", nargs="+", help="one or more files"); A.add_argument("--voice", default="sana", choices=("sana", "hina", "omar")); A.add_argument("--number", default="")
@@ -45,6 +45,7 @@ async def main(a):
         while todo:
             h, x = todo.pop(0); o = old.get(x) if old.get(x, {}).get("checked", 0) >= 3 else await learn_fact(llm, c["company"]["en"], h, x, base=base)
             if o is not old.get(x): print("-", x, "\n   ", o.get("ur") or f"NOT LEARNED ({o['failed']}); the live model will phrase it", flush=True)
+            if "ur" in o and not any(q.isascii() for q in o["questions"]) and "asked" not in o: o["questions"] = o["questions"] + await english_questions(llm, c["company"]["en"], h, x, base); o["asked"] = "en"
             done[x] = o; keep = [done.get(y) or old.get(y) for _, y in kb.facts]
             yaml.safe_dump([k for k in keep if k], open(out + ".tmp", "w", encoding="utf8"), allow_unicode=True, sort_keys=False, width=1000); os.replace(out + ".tmp", out)
     await asyncio.gather(*(work(2 * i) for i in range(max(1, await llm.slots() // 2)))); res = [done[x] for _, x in kb.facts]

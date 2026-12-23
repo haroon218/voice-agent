@@ -83,7 +83,9 @@ class Call:
         """Explain x as the agent's own voice sent through a room. Returns the path and the unexplained share, measured on the part not used for fitting if there is one."""
         p = self.ref; n = self.TAPS * self.rate // 8000
         if len(x) < 4 * n or len(p) < len(x) + 2 * n or np.abs(p).max() < 1e-3: return None, 9.0
-        m = len(p) + len(x); c = np.fft.irfft(np.fft.rfft(p, m) * np.conj(np.fft.rfft(x, m)), m)[:len(p) - len(x)]
+        m = 1 << (len(p) + len(x) - 1).bit_length(); c = np.fft.irfft(np.fft.rfft(p, m) * np.conj(np.fft.rfft(x, m)), m)[:len(p) - len(x)]
+        w = np.concatenate([[0], np.cumsum(p.astype("f8") ** 2)]); w = w[len(x):len(x) + len(c)] - w[:len(c)]
+        if float((np.abs(c) / np.sqrt(np.maximum(w, 1e-4) * (x @ x + 1e-9))).max()) < 0.45: return None, 9.0  # nothing like our voice: skip the costly part
         k = int(np.abs(c).argmax()) - n // 8; A = p[np.clip(np.arange(len(x))[:, None] + k - np.arange(n)[None], 0, len(p) - 1)]; q = int(len(x) * part)  # x[t] = sum h[d] * p[t + k - d]
         B = A[:q]; G = B.T @ B; h = np.linalg.solve(G + np.eye(n) * (np.trace(G) / n * 1e-3 + 1e-9), B.T @ x[:q]); r = x - A @ h; v = slice(q, None) if part < 1 else slice(None)
         return (self.nref - len(p) + k - (self.nmic - len(x)), h.astype("f4")), float((r[v] ** 2).sum() / max(1e-9, (x[v] ** 2).sum()))
