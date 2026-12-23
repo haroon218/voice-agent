@@ -38,6 +38,19 @@ scripts/llm.sh e4 2 &                                   # language model on port
 7. If the caller speaks while the agent talks, playback is cleared. Small words ("جی", "اچھا") let it carry on.
    If the answer takes longer than 750 ms, a short natural filler plays.
 
+A question that makes sense by itself is judged without the earlier conversation (`alone`), because earlier answers tempt the model to
+answer again. Follow-ups ("and how much is that?") get the conversation. If nothing answers and the sentence contains words that do not
+exist, the agent asks once to repeat (`misheard`).
+
+## What was done, in order
+1. **First version**: call engine, recognition, facts, tools, Asterisk. The owner rejected it: slow, too short, robotic, stiff Urdu.
+2. **New voices**: Supertonic 3 with our own mixes, and Urdu read through Hindi letters for correct vowels.
+3. **Natural wording**: new prompt and fixed phrases that take turns; no focus on bookings.
+4. **Learning**: any list of facts becomes checked spoken answers; done for 200 businesses, 1000 facts.
+5. **Speed**: clear questions are answered from recordings; check rules moved into the prompt; the wait for "I don't know" halved.
+6. **200 voice calls**, then fixes for what they showed: wrong facts mid-call, notes read aloud, a question taken as "yes".
+7. **Paused** at the owner's request. See "Where work stopped" in STATUS.md before continuing.
+
 ## Files
 | Path | Purpose |
 |---|---|
