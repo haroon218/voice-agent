@@ -81,7 +81,7 @@ def phone(s):
     d = digits(s)
     if d.startswith("92") and len(d) == 12: d = "0" + d[2:]
     if len(d) == 10 and d[0] == "3": d = "0" + d
-    return d if re.fullmatch(r"0\d{9,10}", d) else None
+    return d if re.fullmatch(r"0\d{9,10}|(?!0|92)\d{10,14}", d) else None  # Pakistani, or with another country's code
 
 
 def choice(s, options):

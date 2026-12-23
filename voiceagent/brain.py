@@ -410,7 +410,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
         if k == "phone": return S.phone(text)
         if k == "number": n = numbers(text); return n[0] if n and (me or len(n) == 1) else None
         if k == "name": return S.name(text, me)
-        return text.strip() if me else None
+        return text.strip() if me and not re.search("[?؟]", text) else None  # a question is answered first, then asked again
 
     def _valid(self, t, v, l):
         """Check a booking against opening hours and existing bookings. Returns (field to ask again, sentence) or None."""

@@ -1,5 +1,6 @@
 """Record demo calls through the real call engine: python tests/record_calls.py <company id> <out folder> [a|b|c]
-The caller is a synthetic voice; nothing in the agent's part is edited. a: Urdu, Sana. b: Urdu, Omar. c: mixed and English, Hina."""
+The caller is a synthetic voice; nothing in the agent's part is edited. a: Urdu, Sana. b: Urdu, Omar. c: mixed and English, Hina.
+t1, t2: for the company in data/techbridge."""
 import sys, os, asyncio, time, wave, yaml, shutil, glob, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [R, R + "/tests/niches"]
 import live_calls as L; from voiceagent.call import Call, Engine; from voiceagent.stt import STT; from voiceagent.tts import TTS; from voiceagent.brain import Agent, P, male; from voiceagent.audio import *
@@ -7,7 +8,9 @@ from voiceagent.llm import LLM; from voiceagent.kb import Embedder; from voiceag
 CALLS = {  # (voice, caller, [(what the caller says, seconds into the agent's reply to cut in; 0 = wait)])
     "a": ("sana", 3, [("السلام علیکم", 0), ("آپ کی دکان کب تک کھلی رہتی ہے", 0), ("پرانے موبائل پر کوئی وارنٹی ملتی ہے", 0), ("موبائل کی بیٹری بدلوانی ہے کتنے پیسے لگیں گے", 0), ("اچھا اور کیا قسطوں پر فون مل جائے گا", 1.6), ("کیا آپ ٹی وی بھی بیچتے ہیں", 0), ("نہیں شکریہ، اللہ حافظ", 0)]),
     "b": ("omar", 5, [("کراچی میں ڈیلیوری کر دیتے ہیں", 0), ("پیسے ایزی پیسہ سے بھیج سکتی ہوں", 0), ("کیا آپ لیپ ٹاپ ٹھیک کرتے ہیں", 0), ("آپ کی دکان کہاں پر ہے", 0), ("آپ کے مالک کا کیا نام ہے", 0), ("نہیں بس ٹھیک ہے، اللہ حافظ", 0)]),
-    "c": ("hina", 1, [("Hello, do you speak English?", 0), ("How long does it take to replace a broken screen?", 0), ("Are your new phones PTA approved?", 0), ("Do you sell gaming consoles?", 0), ("No thank you, goodbye", 0)])}
+    "c": ("hina", 1, [("Hello, do you speak English?", 0), ("How long does it take to replace a broken screen?", 0), ("Are your new phones PTA approved?", 0), ("Do you sell gaming consoles?", 0), ("No thank you, goodbye", 0)]),
+    "t1": ("sana", 3, [("السلام علیکم", 0), ("آپ کی کمپنی کیا کام کرتی ہے", 0), ("لاہور میں آپ کا آفس کہاں ہے", 0), ("مجھے موبائل ایپ بنوانی ہے کتنے پیسے لگیں گے", 0), ("اور پراجیکٹ کے بعد سپورٹ بھی دیتے ہیں", 1.5), ("آپ کے سی ای او کا نام کیا ہے", 0), ("نہیں شکریہ، اللہ حافظ", 0)]),
+    "t2": ("omar", 1, [("Hello, what services do you offer?", 0), ("Can you connect AI to our existing software?", 0), ("How long does SEO take to show results?", 0), ("Can you guarantee first page on Google?", 0), ("What is your phone number in Dubai?", 0), ("No thank you, goodbye", 0)])}
 
 
 async def main(id, out, which):
@@ -38,4 +41,4 @@ async def main(id, out, which):
         w = wave.open(glob.glob(rec + "/*.wav")[0]); y = np.frombuffer(w.readframes(w.getnframes()), "i2").reshape(-1, 2).astype("f4").sum(1); z = np.flatnonzero(np.abs(y) > 900); y = y[max(0, z[0] - 1600):z[-1] + 4000]
         o = wave.open(f"{out}/call_{k}_{v}.wav", "wb"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(8000); o.writeframes(np.clip(y, -32000, 32000).astype("i2").tobytes()); o.close()
     await llm.close()
-asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3:] or list(CALLS)))
+asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3:] or list("abc")))

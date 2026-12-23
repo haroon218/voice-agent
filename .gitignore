@@ -10,3 +10,4 @@ __pycache__/
 .env
 config/knowledge/*.old
 samples/old/
+config/*/techbridge.*

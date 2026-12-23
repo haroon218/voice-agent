@@ -54,3 +54,18 @@ def test_speaks_english():
     a = agent(); s, _ = a.start("1", ""); r = say(a, s, "Hello, do you speak English?"); assert r[0].key == "speak"
 def test_unclear_salam(): a = agent(); s, _ = a.start("1", ""); assert say(a, s, "Asalaikum")[0].key in ("hello", "hi")
 def test_transfer_on_request(): a = agent(); s, _ = a.start("1", ""); assert any(isinstance(x, Transfer) for x in say(a, s, "مجھے کسی انسان سے بات کرنی ہے"))
+
+@pytest.mark.parametrize("t,l,want", [("info@techbridge.com", "en", "info at techbridge dot com"), ("+92 423 210 9257", "en", "plus nine two, four two three, two one zero, nine two five seven"), ("3–5 days", "en", "three to five days"), ("117-2 Road", "en", "one hundred seventeen two Road"), ("350+ clients", "en", "more than three hundred fifty clients"), ("3rd Floor", "en", "third Floor"), ("Node.js", "en", "Node.js"), ("VoIP اور CI/CD", "ur", "وی او آئی پی اور سی آئی سی ڈی")])
+def test_written_things(t, l, want): assert speakable(t, l) == want
+
+def test_document_rules():
+    from voiceagent.learn import tidy_document, join_lists
+    t, r = tidy_document("How to use this (agent rules)\n* Never quote a price.\n\nOffice\n* Lahore\nPage: https://a.com/x"); assert r == ["Never quote a price."] and "Never" not in t and "Lahore" in t and "a.com" not in t
+    assert join_lists([f"- {x} is a client of ours." for x in "ABCDE"]) == ["- A, B, C, D, E: each is a client of ours."]
+
+def test_learned_answer_keeps_names():
+    from voiceagent.learn import problem
+    assert not problem("We use React.", "ہم React استعمال کرتے ہیں۔") and "Angular" in problem("We use React.", "ہم Angular استعمال کرتے ہیں۔")
+
+def test_saved_inquiry():
+    s = Store(); assert s.save("a", "c1", "0300", "sales", {"name": "Ali"}) == 1 and s.requests("a")[0]["data"]["name"] == "Ali" and s.requests("b") == []

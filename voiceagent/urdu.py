@@ -50,6 +50,27 @@ def word(w):
     return guess(b)
 
 
+IPA = [("tʃ", "च"), ("dʒ", "ज"), ("ɹ", "र"), ("ɾ", "ट"), ("ɡ", "ग"), ("g", "ग"), ("p", "प"), ("b", "ब"), ("t", "ट"), ("d", "ड"), ("k", "क"), ("f", "फ़"), ("v", "व"), ("w", "व"), ("θ", "थ"), ("ð", "द"), ("s", "स"), ("z", "ज़"), ("ʃ", "श"), ("ʒ", "ज़"), ("h", "ह"), ("m", "म"), ("n", "न"), ("ŋ", "ंग"), ("l", "ल"), ("j", "य"), ("r", "र"), ("ʔ", "")]
+VOW = [("aɪə", "आय", "ाय"), ("aɪ", "आइ", "ाइ"), ("aʊ", "आउ", "ाउ"), ("eɪ", "ए", "े"), ("oʊ", "ओ", "ो"), ("ɔɪ", "ऑइ", "ॉइ"), ("iː", "ई", "ी"), ("uː", "ऊ", "ू"), ("ɑː", "आ", "ा"), ("ɔː", "ऑ", "ॉ"), ("ɜː", "अर", "र"), ("ɚ", "अर", "र"), ("əl", "अल", "ल"), ("i", "ई", "ी"), ("ɪ", "इ", "ि"), ("ᵻ", "इ", "ि"), ("ɛ", "ए", "े"), ("æ", "ऐ", "ै"), ("ʊ", "उ", "ु"), ("ʌ", "अ", ""), ("ə", "अ", ""), ("ɐ", "अ", ""), ("ɑ", "आ", "ा"), ("ɔ", "ऑ", "ॉ"), ("o", "ओ", "ो"), ("e", "ए", "े"), ("u", "ऊ", "ू"), ("a", "आ", "ा")]
+
+
+@functools.lru_cache(4096)
+def english(w):
+    """An English word in Hindi letters, from its English pronunciation, spoken the Pakistani way (r is always heard)."""
+    from piper_tts.phonemize_espeak import EspeakPhonemizer
+    s = re.sub("[ˈˌ\u0329\u0303.]", "", "".join("".join(p) for p in EspeakPhonemizer().phonemize("en-us", w))).replace("ŋɡ", "ŋ").replace("ɹɹ", "ɹ").replace("ɚɹ", "ɚ"); out, open_ = "", True
+    if "o" in w.lower() and "a" not in w.lower(): s = s.replace("ɑː", "ɔː").replace("ɑ", "ɔ")  # "shop" and "docker" with a British o, as in Pakistan
+    if s.endswith("ə") and w[-1:].lower() == "a": s = s[:-1] + "ɑː"
+    while s:
+        for a, full, sign in VOW:
+            if s.startswith(a): out += full if open_ else sign; open_ = not (a in ("ɚ", "ɜː", "əl")) and True; s = s[len(a):]; break
+        else:
+            for a, h in IPA:
+                if s.startswith(a): out += h if open_ or h[:1] == "ं" or not out else "्" + h; s = s[len(a):]; open_ = False; break
+            else: s = s[1:]
+    return out
+
+
 I_NEXT = {"نے", "آپ", "اپنی", "اپنا", "اپنے", "ابھی", "خود", "ہوں", "یہ", "بھی", "ثنا", "تو"}
 def to_hindi(text):
     out = []
@@ -58,6 +79,7 @@ def to_hindi(text):
         w = cl.split(); r = []
         for i, x in enumerate(w):
             nx = w[i + 1] if i + 1 < len(w) else ""; pv = w[i - 1] if i else ""
+            if re.search("[A-Za-z]", x): r.append(re.sub("[A-Za-z']+", lambda m: english(m[0]), x)); continue
             if not re.match(f"[{W}]", x): r.append(x); continue
             if x == "میں": h = "मैं" if nx == "نے" or (not pv or pv in ("کہ", "کیا", "جی", "اور", "تو", "لیکن", "اگر", "جب", "پھر", "ہاں", "اب")) and (nx in I_NEXT or re.search("ہوں$|گی$|گا$|لوں|دوں|کروں|سکی$|سکا$", cl.strip()) or not pv) else "में"
             elif x == "کیا": h = "किया" if nx in ("گیا", "جا", "جاتا", "جائے", "ہے", "تھا", "کریں", "ہوا") and pv and pv not in ("تو", "کہ", "اور", "یہ", "وہ", "آپ", "جی", "کا", "نام", "پتہ", "نمبر", "وقت") else "क्या"

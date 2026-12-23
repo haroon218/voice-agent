@@ -11,6 +11,7 @@ How real people talk on the phone:
 - Start naturally when it fits: جی، جی ہاں، جی بالکل، دیکھیں، اچھا جی. Vary it; many answers need no opener.
 - One to three short connected sentences: the answer first, then what else the fact says. Talk to the caller (آپ).
 - Common English words as Pakistanis use them, in Urdu letters: ٹائم، ڈیلیوری، پیمنٹ، بکنگ، آرڈر، فیس، ڈسکاؤنٹ، ہوم سروس.
+- Names of companies, products and technologies, and technical terms, stay in English letters exactly as in the fact (React, Google Cloud, VoIP, SEO). Everyday words stay in Urdu letters.
 - No book words: not دستیاب (say مل جائے گا), not موجود ہے (say ہے), not درکار (say چاہیے), not ادائیگی (say پیمنٹ), not قیمت X روپے ہے (say X روپے کا ہے / X روپے لگتے ہیں).
 - Right grammar: فیس ہوتی ہے، ٹائم ہوتا ہے، رپورٹ مل جاتی ہے; ہم for the company.
 - Keep every number as digits and every condition. Say only what the fact says: no added offers, advice, promises or reasons.
@@ -25,11 +26,16 @@ Company: City Bank
 Fact: Cheques from other banks are not accepted.
 UR: معذرت، دوسرے بینک کا چیک تو ہم نہیں لیتے۔
 EN: I'm sorry, we don't take cheques from other banks.
-Q: کیا دوسرے بینک کا چیک جمع ہو جائے گا | میرے پاس الائیڈ بینک کا چیک ہے چلے گا | آپ کون سے چیک نہیں لیتے"""
+Q: کیا دوسرے بینک کا چیک جمع ہو جائے گا | میرے پاس الائیڈ بینک کا چیک ہے چلے گا | آپ کون سے چیک نہیں لیتے
+Company: Soft Point
+Fact: Online stores are built with WooCommerce or Magento, including payment gateway integration.
+UR: آن لائن سٹور ہم WooCommerce یا Magento پر بناتے ہیں، اور ساتھ میں payment gateway بھی لگا دیتے ہیں۔
+EN: We build online stores with WooCommerce or Magento, and we connect the payment gateway too.
+Q: آن لائن سٹور کس پر بناتے ہیں | کیا سٹور میں پیمنٹ کا سسٹم بھی لگا دیں گے | مجھے آن لائن دکان بنوانی ہے"""
 SPELL = {"MRI": "ایم آر آئی", "CT": "سی ٹی", "ECG": "ای سی جی", "WhatsApp": "واٹس ایپ", "AC": "اے سی", "CNIC": "شناختی کارڈ", "SMS": "ایس ایم ایس", "USB": "یو ایس بی", "PC": "پی سی", "CNG": "سی این جی", "CV": "سی وی", "UPS": "یو پی ایس", "CCTV": "سی سی ٹی وی", "SIM": "سم", "BP": "بی پی", "PTA": "پی ٹی اے", "ATM": "اے ٹی ایم", "BS": "بی ایس", "IVF": "آئی وی ایف", "IELTS": "آئلٹس", "CSS": "سی ایس ایس", "DHA": "ڈی ایچ اے", "UK": "یو کے", "kVA": "کے وی اے", "ml": "ایم ایل", "cc": "سی سی", "3D": "تھری ڈی", "am": "", "pm": ""}
 
 
-FORM = 'root ::= "UR: " u "\\n" %s"Q: " q "| " q "| " q "\\n"\nu ::= ([^A-Za-z{}\\n*|] | "{" [A-H] "}"){8,330}\nq ::= [^A-Za-z\\n*|]{6,90}\ne ::= [^\\n*|]{4,330}'  # fixed layout, Urdu letters only
+FORM = 'root ::= "UR: " u "\\n" %s"Q: " q "| " q "| " q "\\n"\nu ::= ([^{}\\n*|] | "{" [A-H] "}"){8,330}\nq ::= [^A-Za-z\\n*|]{6,90}\ne ::= [^\\n*|]{4,330}'  # fixed layout
 BOOKISH = re.compile("دستیاب|درکار|ادائیگی|مہیا|فراہم کی")
 
 
@@ -39,7 +45,10 @@ def nums(s): return set(numbers(s)) - {0, 1}
 def problem(fact, ur, last=False):
     """Why an Urdu answer cannot be used, or an empty string."""
     if not is_urdu(ur) or len(ur) < 8: return "empty"
-    if re.search("[A-Za-z\u0900-\u0dff\u0400-\u04ff\u4e00-\u9fff]", ur): return "not in Urdu script"
+    own = {w.lower().rstrip("s") for w in re.findall("[A-Za-z]+", fact)}; new = [w for w in re.findall("[A-Za-z]+", ur) if w.lower().rstrip("s") not in own]
+    if new: return f"English words that are not in the fact: {', '.join(new[:4])}"
+    if len(re.findall("[A-Za-z]+", ur)) > 1.5 * len(re.findall("[\u0600-\u06ff]+", ur)): return "too much English: only names and technical terms in English letters"
+    if re.search("[\u0900-\u0dff\u0400-\u04ff\u4e00-\u9fff]", ur): return "not in Urdu script"
     if BOOKISH.search(ur) and not last: return "used a book word: " + BOOKISH.search(ur)[0]
     a, b = nums(re.sub(r"\bdo\b", "", re.sub(r"([\d:]+) ?(am|pm|noon)", r"\1", fact), flags=re.I)), nums(ur)  # "do" is Roman Urdu for two
     a |= {int(x) for x in re.findall(r"\d+", fact)} | {int(x) * 100000 for x in re.findall(r"(\d+) million", fact)} | {int(x) * 10 for x in re.findall(r"(\d+) million", fact)}  # 5th, 70cc; 5 million is 50 lakh
@@ -54,7 +63,7 @@ def parse(r):
     o = {k: (m[1].strip() if (m := re.search(rf"^{k}: *(.+)$", r, re.M)) else "") for k in ("UR", "EN", "Q")}
     for k, v in SPELL.items(): o["UR"] = re.sub(rf"(?<![A-Za-z]){k}(?![A-Za-z])", v, o["UR"])
     o["UR"] = tidy(o["UR"])
-    return re.sub(r"(?<!چیک )(?<!بیک )(?<!پک )(?<!میک )(?<!سیٹ )(?<!اسٹارٹ )(?<!سٹارٹ )\bاپ\b", "آپ", re.sub(r" +", " ", o["UR"])), o["EN"], [q.strip(" ؟?۔") for q in o["Q"].split("|") if is_urdu(q)][:4]
+    return re.sub(r"(?<!چیک )(?<!بیک )(?<!پک )(?<!میک )(?<!سیٹ )(?<!اسٹارٹ )(?<!سٹارٹ )\bاپ\b(?! ?(گریڈ|ڈیٹ|لوڈ|ٹائم))", "آپ", re.sub(r" +", " ", o["UR"])), o["EN"], [q.strip(" ؟?۔") for q in o["Q"].split("|") if is_urdu(q)][:4]
 
 
 def tidy(ur):
@@ -69,26 +78,26 @@ def tidy(ur):
 CONTACT = re.compile(r"(?:https?://|www\.)\S*[\w/]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+\d[\d\s()-]{7,}\d|(?<!\d)0\d[\d-]{8,}\d")
 
 
-async def learn_fact(llm, company, head, fact, english=True):
+async def learn_fact(llm, company, head, fact, english=True, base=0):
     """Emails, web addresses and phone numbers are set aside, so that the model cannot change a single letter of them."""
     keep = list(dict.fromkeys(CONTACT.findall(fact))); f = fact
     for i, k in enumerate(keep): f = f.replace(k, "{%s}" % "ABCDEFGH"[i % 8])
-    o = await _learn_fact(llm, company, head, f, english, len(keep)); o["fact"] = fact
+    o = await _learn_fact(llm, company, head, f, english, len(keep), base); o["fact"] = fact
     for k in ("ur", "en"):
         for i, x in enumerate(keep): o[k] = re.sub(r"\{\s*%s\s*\}" % "ABCDEFGH"[i % 8], x, o[k]) if k in o else None
         if o.get(k) is None: o.pop(k, None)
     return o
 
 
-async def _learn_fact(llm, company, head, fact, english, slots):
+async def _learn_fact(llm, company, head, fact, english, slots, base):
     """english=False: the fact is already good spoken English. The model needs two slots, so that neither prompt is read twice."""
     why = ""; style = STYLE if english else re.sub(r"^EN: .*\n", "", STYLE, flags=re.M)
     for t in range(3):
-        r = await llm.text([{"role": "system", "content": style}, {"role": "user", "content": f"Company: {company}\n{'Topic: ' + head + chr(10) if head else ''}Fact: {fact}{chr(10) + 'Your last try was wrong (' + why + '). Fix it.' if why else ''}"}], grammar=FORM % ('"EN: " e "\\n" ' if english else ""), max_tokens=330, temperature=0.2 + 0.25 * t, wait=240, slot=0)
+        r = await llm.text([{"role": "system", "content": style}, {"role": "user", "content": f"Company: {company}\n{'Topic: ' + head + chr(10) if head else ''}Fact: {fact}{chr(10) + 'Your last try was wrong (' + why + '). Fix it.' if why else ''}"}], grammar=FORM % ('"EN: " e "\\n" ' if english else ""), max_tokens=330, temperature=0.2 + 0.25 * t, wait=240, slot=base)
         ur, en, qs = parse(r); hold = ["{%s}" % c for c in "ABCDEFGH"[:slots]]; plain = lambda x: re.sub(r"\{\s*[A-H]\s*\}", "", x); why = problem(plain(fact), plain(ur), t == 2) or next((f"{h} is missing: write it exactly like that" for h in hold if h not in ur), "")
         if english and not why and any(h not in en for h in hold): en = fact
         if not why:
-            v = await llm.text([{"role": "user", "content": f"Fact: {fact}\nReply: {ur}\nDoes the reply state anything that the fact does not say, or contradict it? Polite words and rewording are fine. Answer YES or NO."}], grammar='root ::= "YES" | "NO"', max_tokens=3, wait=240, slot=1)
+            v = await llm.text([{"role": "user", "content": f"Fact: {fact}\nReply: {ur}\nDoes the reply state anything that the fact does not say, or contradict it? Polite words and rewording are fine. Answer YES or NO."}], grammar='root ::= "YES" | "NO"', max_tokens=3, wait=240, slot=base + 1)
             if v.startswith("NO"): return {"fact": fact, "ur": ur, "en": en if nums(en) <= nums(fact) | {x % 12 for x in nums(fact)} and en else fact, "questions": qs, "checked": 3}
             why = "it added or changed something"
     return {"fact": fact, "en": fact, "questions": [], "checked": 0, "failed": why}
@@ -135,6 +144,26 @@ def simple(t):
     return bool(L) and all(len(x) <= 220 and not is_urdu(x) and len(re.findall(r"[.!?]\s+[A-Z]", x)) < 2 and len(x.split()) > 2 and "|" not in x and not x.endswith(("?", ":")) for x in L)
 
 
+def join_lists(lines):
+    """"A is a client", "B is a client", ... said thirty times becomes a few facts that name them all. Lines with numbers stay single."""
+    out, i = [], 0
+    while i < len(lines):
+        best = (1, None)
+        for back in (False, True):  # lines that begin alike, or end alike
+            w = lines[i].rstrip(".").split()[::-1 if back else 1]
+            for n in range(len(w) - 1, 2, -1):
+                j = i
+                while j < len(lines) and lines[j][0] == "-" and not re.search(r"\d{2}", lines[j]) and lines[j].rstrip(".").split()[::-1 if back else 1][:n] == w[:n] and len(lines[j].split()) > n: j += 1
+                if j - i >= 4 and j - i > best[0]: best = (j - i, (back, n))
+        if best[1] is None: out.append(lines[i]); i += 1; continue
+        back, n = best[1]; rows = [x[2:].rstrip(".").split() for x in lines[i:i + best[0]]]; i += best[0]; n -= not back  # the dash counted as a word
+        same = " ".join(rows[0][-n:] if back else rows[0][:n]); items = [" ".join(r[:-n] if back else r[n:]) for r in rows]; cur = []
+        for x in items + [None]:
+            if cur and (x is None or len("; ".join(cur + [x])) > 170): out.append(f"- {', '.join(cur)}: each {same}." if back else f"- {same} {'; '.join(cur)}."); cur = []
+            cur.append(x)
+    return out
+
+
 async def to_facts(llm, text, say=print):
     """Any document as a list of facts. Returns the lines and the numbers of the document that no fact contains."""
     if simple(text): return text, []
@@ -161,7 +190,8 @@ async def to_facts(llm, text, say=print):
             if best is None or len(miss) < len(best[1]): best = (good, miss)
             if not miss: break
         out += [l for l in best[0] if l[0] == "#" or not (l.lower() in seen or seen.add(l.lower()))]; lost += sorted(best[1])
-    return "\n".join(l if l[0] == "#" else l[2:] for l in out) + "\n", lost
+    lost = [n for n in lost if not re.search(rf"(?m)^\s*{n}[.)]\s", text)]  # the numbering of a list is no fact
+    return "\n".join(l if l[0] == "#" else l[2:] for l in join_lists(out)) + "\n", lost
 
 
 async def learn_names(llm, text, path):

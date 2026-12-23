@@ -40,10 +40,14 @@ async def main(a):
     old = {o["fact"]: o for o in (yaml.safe_load(open(out, encoding="utf8")) or [])} if os.path.exists(out) and not a.again else {}
     res = []; t = time.time(); todo = sum(old.get(x, {}).get("checked", 0) < 3 for _, x in kb.facts)
     print(f"{c['company']['en']}: {len(kb.facts)} facts, {todo} to learn", flush=True)
-    for h, x in kb.facts:
-        o = old.get(x) if old.get(x, {}).get("checked", 0) >= 3 else await learn_fact(llm, c["company"]["en"], h, x)
-        if o is not old.get(x): print("-", x, "\n   ", o.get("ur") or f"NOT LEARNED ({o['failed']}); the live model will phrase it", flush=True)
-        res.append(o); yaml.safe_dump(res + [v for k, v in old.items() if k in {y for _, y in kb.facts} and k not in {r["fact"] for r in res}], open(out + ".tmp", "w", encoding="utf8"), allow_unicode=True, sort_keys=False, width=1000); os.replace(out + ".tmp", out)
+    done = {}; todo = [(h, x) for h, x in kb.facts]
+    async def work(base):  # every worker has two slots of the model server
+        while todo:
+            h, x = todo.pop(0); o = old.get(x) if old.get(x, {}).get("checked", 0) >= 3 else await learn_fact(llm, c["company"]["en"], h, x, base=base)
+            if o is not old.get(x): print("-", x, "\n   ", o.get("ur") or f"NOT LEARNED ({o['failed']}); the live model will phrase it", flush=True)
+            done[x] = o; keep = [done.get(y) or old.get(y) for _, y in kb.facts]
+            yaml.safe_dump([k for k in keep if k], open(out + ".tmp", "w", encoding="utf8"), allow_unicode=True, sort_keys=False, width=1000); os.replace(out + ".tmp", out)
+    await asyncio.gather(*(work(2 * i) for i in range(max(1, await llm.slots() // 2)))); res = [done[x] for _, x in kb.facts]
     nm = await learn_names(llm, " ".join(x for _, x in kb.facts), f"{R}/config/lexicon.yaml")
     if nm: print("\nWeb names, spoken as:", ", ".join(f"{k} = {e} / {u}" for k, (e, u) in nm.items()), "(config/lexicon.yaml)")
     w = await learn_words(llm, [o["ur"] for o in res if "ur" in o] + [c["greeting"]["ur"]])

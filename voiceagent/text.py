@@ -110,7 +110,7 @@ LOAN = {k: v for k, v in (l.split("=") for l in """doctor=ڈاکٹر dr=ڈاکٹ
 website=ویب-سائٹ account=اکاؤنٹ balance=بیلنس number=نمبر mobile=موبائل phone=فون time=ٹائم road=روڈ mall=مال city=سٹی card=کارڈ credit=کریڈٹ debit=ڈیبٹ cash=کیش
 delivery=ڈیلیوری order=آرڈر report=رپورٹ reports=رپورٹس test=ٹیسٹ lab=لیب x-ray=ایکسرے xray=ایکسرے ultrasound=الٹراساؤنڈ skin=اسکن heart=ہارٹ hospital=ہسپتال emergency=ایمرجنسی
 parking=پارکنگ insurance=انشورنس please=پلیز ok=اوکے hello=ہیلو sms=ایس-ایم-ایس ecg=ای-سی-جی ac=اے-سی am=صبح pm=شام discount=ڈسکاؤنٹ office=آفس manager=مینیجر
-agent=ایجنٹ bank=بینک transfer=ٹرانسفر booking=بکنگ sana=ثنا lahore=لاہور gulberg=گلبرگ branch=برانچ service=سروس customer=کسٹمر computer=کمپیوٹر internet=انٹرنیٹ""".split())}
+agent=ایجنٹ bank=بینک transfer=ٹرانسفر booking=بکنگ sana=ثنا lahore=لاہور gulberg=گلبرگ branch=برانچ service=سروس customer=کسٹمر computer=کمپیوٹر internet=انٹرنیٹ voip=وی-او-آئی-پی ios=آئی-او-ایس webrtc=ویب-آر-ٹی-سی saas=ساس figma=فگما api=اے-پی-آئی apis=اے-پی-آئیز crm=سی-آر-ایم usa=یو-ایس-اے uae=یو-اے-ای pos=پی-او-ایس ebay=ای-بے""".split())}
 LETTER = dict(zip("abcdefghijklmnopqrstuvwxyz", "اے بی سی ڈی ای ایف جی ایچ آئی جے کے ایل ایم این او پی کیو آر ایس ٹی یو وی ڈبلیو ایکس وائی زیڈ".split()))
 
 
@@ -127,10 +127,17 @@ def _phone(d, ur):
 def _web(s, ur):
     """An email or web address as people say it."""
     if "@" not in s and not re.search(r"^(https?|www)|/|\.(com|org|net|pk|io|co|ai|edu|gov)\b", s, re.I): return s
-    s = re.sub(r"^https?://|^www\.|/$", "", s)
+    s = re.sub(r"^(https?://)?(www\.)?|/$", "", s)
     for a, u, e in (("@", "ایٹ", "at"), (".", "ڈاٹ", "dot"), ("/", "سلیش", "slash"), ("-", "ڈیش", "dash"), ("_", "انڈر سکور", "underscore")): s = s.replace(a, f" {u if ur else e} ")
-    if ur: s = re.sub(r"[A-Za-z]+", lambda m: {"com": "کام", "info": "انفو", "pk": "پی کے", "org": "آرگ", "net": "نیٹ", "contact": "کانٹیکٹ", "us": "اس", "careers": "کیریئرز", "www": "", "support": "سپورٹ", "sales": "سیلز", "services": "سروسز", "gmail": "جی میل"}.get(m[0].lower(), m[0]), s)
+    if ur: s = re.sub(r"[A-Za-z]+", lambda m: {"com": "کوم", "info": "انفو", "pk": "پی کے", "org": "آرگ", "net": "نیٹ", "contact": "کانٹیکٹ", "us": "اس", "careers": "کیریئرز", "www": "", "support": "سپورٹ", "sales": "سیلز", "services": "سروسز", "gmail": "جی میل"}.get(m[0].lower(), m[0]), s)
     return " " + s + " "
+
+
+def _latin(w):
+    """An English word inside Urdu: a known loan word in Urdu letters, capitals letter by letter, OpenAI as Open + AI. The rest is left for urdu.english()."""
+    if w.lower() in LOAN: return LOAN[w.lower()].replace("-", " ")
+    if re.search("-|[a-z][A-Z]", w): return " ".join(_latin(x) for x in re.sub(r"([a-z])([A-Z])", r"\1-\2", w).split("-") if x)
+    return " ".join(LETTER[c.lower()] for c in w) if w.isupper() and len(w) < 6 else w
 
 
 def speakable(s: str, lang: str, lexicon: dict | None = None) -> str:
@@ -138,7 +145,12 @@ def speakable(s: str, lang: str, lexicon: dict | None = None) -> str:
     ur = lang == "ur"; num = ur_num if ur else en_num
     s = re.sub(r"(?:https?://)?(?:www\.)?(?:[\w.+-]+@)?(?:[A-Za-z][\w-]*\.)+[A-Za-z]{2,}(?:/(?:[\w./-]*[\w/])?)?", lambda m: _web(m[0], ur), s)
     s = re.sub(r"\+\d[\d\s()\-]{7,}\d", lambda m: (" پلس " if ur else " plus ") + _phone(m[0], ur) + " ", s)
-    s = re.sub(r"(\d[\d,]*)\+", r"\1 سے زیادہ" if ur else r"more than \1", s); s = re.sub(r"(?<![\d-])(\d{1,4}) ?[–-] ?(\d{1,4})(?![\d-])", r"\1 سے \2" if ur else r"\1 to \2", s); s = s.replace("&", " اور " if ur else " and ")
+    for k, v in (lexicon or {}).items():
+        if re.search(r"[^\w\s.-]", k): s = s.replace(k, v)  # names with signs, like P@SHA, before anything splits them
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not "\u0300" <= c <= "\u036f") if re.search("[À-ž]", s) else s  # São -> Sao
+    s = re.sub(r"\bNo\. ?(?=\d)", "نمبر " if ur else "Number ", s); s = re.sub(r"\b(\d)(?:st|nd|rd|th)\b", lambda m: ("فرسٹ سیکنڈ تھرڈ فورتھ ففتھ سکستھ سیونتھ ایٹتھ نائنتھ" if ur else "first second third fourth fifth sixth seventh eighth ninth").split()[int(m[1]) - 1] if m[1] != "0" else m[0], s)
+    s = re.sub(r"(\d[\d,]*)\+", r"\1 سے زیادہ" if ur else r"more than \1", s); s = s.replace("&", " اور " if ur else " and ")
+    s = re.sub(r"(?<![\d-])(\d{1,4}) ?[–-] ?(\d{1,4})(?![\d-])", lambda m: f"{m[1]} {'سے' if ur else 'to'} {m[2]}" if int(m[2]) > int(m[1]) else f"{m[1]} {m[2]}", s)
     s = s.translate(_MAP) if ur else s
     s = re.sub(r"[*_#`>\[\]{}|]", " ", s)
     s = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", s)
@@ -161,8 +173,7 @@ def speakable(s: str, lang: str, lexicon: dict | None = None) -> str:
     s = re.sub(r"\d+", lambda m: f" {_spell(m[0], ur) if m[0][0] == '0' and len(m[0]) > 1 or len(m[0]) > 9 else num(int(m[0]))} ", s)
     if ur:
         s = s.replace("۔", ". ").replace("-", " ")
-        s = re.sub(r"[A-Za-z][A-Za-z\-]*", lambda m: LOAN.get(m[0].lower(), "").replace("-", " ") or
-                   (" ".join(LETTER[c.lower()] for c in m[0] if c.isalpha()) if m[0].isupper() and len(m[0]) < 5 else m[0]), s)
+        s = re.sub(r"(?<=[A-Za-z])/(?=[A-Za-z])", " ", s); s = re.sub(r"[A-Za-z][A-Za-z\-]*", lambda m: _latin(m[0]), s)
         s = s.replace(". ", "۔ ")
     for k, v in (lexicon or {}).items():
         s = re.sub(rf"(?<![\w\u0600-\u06ff]){re.escape(k)}(?![\w\u0600-\u06ff])", v, s, flags=re.I)

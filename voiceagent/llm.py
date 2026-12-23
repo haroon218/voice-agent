@@ -27,6 +27,10 @@ class LLM:
 
     async def text(self, messages, **k): return "".join([d async for d in self.stream(messages, **k)])
 
+    async def slots(self):
+        if self.s is None or self.s.closed: self.s = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=600))
+        async with self.s.get(f"{self.url}/props") as r: return (await r.json()).get("total_slots", 1)
+
     async def slot(self, id, action, name):
         """Save or restore a company's already-read instructions, so its first call is as fast as the rest."""
         if self.s is None or self.s.closed: self.s = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=600))

@@ -58,11 +58,18 @@ replace everything with `--facts new.pdf`. Scanned pages without text cannot be 
 During a call, a question that clearly matches a learned one is answered at once from recorded speech. Anything else goes to
 the language model, which must name the fact it uses; code then checks numbers and claims before a word is spoken.
 
+Rules for the agent can be in the same document, as a list under a heading such as "Agent rules" ("Never quote a price", ...). They are
+saved under `rules:` in `config/agents/<id>.yaml`: the agent follows them and never reads them out.
+
+Emails, web addresses and phone numbers are copied letter by letter by code, not by the model. English names (React, VoIP) stay in
+English letters in the Urdu answers and are pronounced from an English dictionary. A long document takes time: 20 pages gave about 250
+facts and needed about an hour on 4 cores, once. Test any company with a file of questions: `tests/qa_file.py`.
+
 Voices: `sana` and `hina` (female), `omar` (male). They are our own mixes, not copies of real people.
 
 ### Optional: actions
 Most businesses need none. To let the agent do things, add `tools:` as in `config/agents/clinic.yaml` (bookings) or `isp.yaml`
-(tickets). `type: bookings` is built in; `type: http` posts the collected details as JSON to your URL and reads the reply into
+(tickets). `type: bookings` is built in; `type: save` keeps the collected details, for example a sales inquiry, in our own database (read them with GET `/v1/requests`); `type: http` posts the collected details as JSON to your URL and reads the reply into
 the `success` sentence (`{ticket}` as an amount, `{ticket:digits}` digit by digit). Every tool repeats the details and waits for a yes.
 
 ## Connect

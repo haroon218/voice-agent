@@ -52,6 +52,9 @@ exist, the agent asks once to repeat (`misheard`). Before anything else, `repair
 7. **Any document as knowledge** (`to_facts` in `learn.py`): text, Word, PDF or web page, English or Urdu, becomes checked single facts.
 8. **Human details** found by reading recorded calls: "do you speak English?", a goodbye after an offer, a slurred salaam, male word forms,
    and `repair`, which swaps a non-word for the closest-sounding word of the company's own knowledge.
+9. **First real company document** (250 facts, technical): English names stay in English letters in Urdu answers, checked against the
+   fact, and get their sound from an English dictionary (`urdu.english`); contacts are never written by the model; the document's agent
+   rules go to `rules:`; `type: save` tools; `tests/qa_file.py`. Client data stays out of this public repository (`.gitignore`).
 
 ## Files
 | Path | Purpose |
@@ -106,5 +109,6 @@ or run `learn_all.py` (about 2.5 hours).
 - Measure delay with one call at a time and nothing else running; other work on the CPU makes the model several times slower.
 
 ## Known traps
+- `python tests/test_units.py` runs nothing and looks fine; use `python -m pytest tests/test_units.py`.
 - `اسی دن` is "the same day", not eighty; `ٹو ٹرک` is a tow truck, not two; `رنگ` also sits inside `میٹرنگ`. Use word boundaries.
 - Rejected after trying: OmniVoice, F5, Kokoro, Indic Parler, VoxCPM2 (quality, speed or licence); a 12B language model (about 5 tokens a second here).

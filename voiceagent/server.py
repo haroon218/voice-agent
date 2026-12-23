@@ -116,6 +116,8 @@ def web_app(app):
     @r.get("/v1/calls/{id}")
     async def one(q):
         t = q["tenant"] or ""; return web.json_response(app.store.q("select n,who,lang,text,at from turns where call=? and (tenant=? or ? in ('*','')) order by n", q.match_info["id"], t, t))
+    @r.get("/v1/requests")  # inquiries taken by tools with backend {type: save}
+    async def reqs(q): return web.json_response(app.store.requests(q["tenant"] or q.query.get("tenant", "")))
     @r.post("/v1/audiosocket")  # for plain dialplan use without ARI: register who is calling before AudioSocket() connects
     async def reg(q):
         b = await q.json(); a = app.agent_for(b)
