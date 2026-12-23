@@ -8,4 +8,5 @@ __pycache__/
 .pytest_cache/
 *.tar.gz
 .env
-samples/
+config/knowledge/*.old
+samples/old/

@@ -118,14 +118,27 @@ def _spell(d, ur): return " ".join((U if ur else E1)[int(c)] for c in d if c.isd
 
 
 def _phone(d, ur):
+    if re.match(r"\+", d) and re.search(r"[\s-]", d): return ("، " if ur else ", ").join(_spell(g, ur) for g in re.findall(r"\d+", d))  # written in groups: read the same groups
     d = re.sub(r"\D", "", d)
     groups = [d[:4], d[4:7], d[7:]] if len(d) == 11 else [d[i:i + 3] for i in range(0, len(d), 3)]
     return ("، " if ur else ", ").join(_spell(g, ur) for g in groups if g)
 
 
+def _web(s, ur):
+    """An email or web address as people say it."""
+    if "@" not in s and not re.search(r"^(https?|www)|/|\.(com|org|net|pk|io|co|ai|edu|gov)\b", s, re.I): return s
+    s = re.sub(r"^https?://|^www\.|/$", "", s)
+    for a, u, e in (("@", "ایٹ", "at"), (".", "ڈاٹ", "dot"), ("/", "سلیش", "slash"), ("-", "ڈیش", "dash"), ("_", "انڈر سکور", "underscore")): s = s.replace(a, f" {u if ur else e} ")
+    if ur: s = re.sub(r"[A-Za-z]+", lambda m: {"com": "کام", "info": "انفو", "pk": "پی کے", "org": "آرگ", "net": "نیٹ", "contact": "کانٹیکٹ", "us": "اس", "careers": "کیریئرز", "www": "", "support": "سپورٹ", "sales": "سیلز", "services": "سروسز", "gmail": "جی میل"}.get(m[0].lower(), m[0]), s)
+    return " " + s + " "
+
+
 def speakable(s: str, lang: str, lexicon: dict | None = None) -> str:
     """Expand numbers, times, money and Latin words so the voice reads them naturally."""
     ur = lang == "ur"; num = ur_num if ur else en_num
+    s = re.sub(r"(?:https?://)?(?:www\.)?(?:[\w.+-]+@)?(?:[A-Za-z][\w-]*\.)+[A-Za-z]{2,}(?:/(?:[\w./-]*[\w/])?)?", lambda m: _web(m[0], ur), s)
+    s = re.sub(r"\+\d[\d\s()\-]{7,}\d", lambda m: (" پلس " if ur else " plus ") + _phone(m[0], ur) + " ", s)
+    s = re.sub(r"(\d[\d,]*)\+", r"\1 سے زیادہ" if ur else r"more than \1", s); s = re.sub(r"(?<![\d-])(\d{1,4}) ?[–-] ?(\d{1,4})(?![\d-])", r"\1 سے \2" if ur else r"\1 to \2", s); s = s.replace("&", " اور " if ur else " and ")
     s = s.translate(_MAP) if ur else s
     s = re.sub(r"[*_#`>\[\]{}|]", " ", s)
     s = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", s)

@@ -40,7 +40,7 @@ scripts/llm.sh e4 2 &                                   # language model on port
 
 A question that makes sense by itself is judged without the earlier conversation (`alone`), because earlier answers tempt the model to
 answer again. Follow-ups ("and how much is that?") get the conversation. If nothing answers and the sentence contains words that do not
-exist, the agent asks once to repeat (`misheard`).
+exist, the agent asks once to repeat (`misheard`). Before anything else, `repair` replaces non-words by similar-sounding company words.
 
 ## What was done, in order
 1. **First version**: call engine, recognition, facts, tools, Asterisk. The owner rejected it: slow, too short, robotic, stiff Urdu.
@@ -49,7 +49,9 @@ exist, the agent asks once to repeat (`misheard`).
 4. **Learning**: any list of facts becomes checked spoken answers; done for 200 businesses, 1000 facts.
 5. **Speed**: clear questions are answered from recordings; check rules moved into the prompt; the wait for "I don't know" halved.
 6. **200 voice calls**, then fixes for what they showed: wrong facts mid-call, notes read aloud, a question taken as "yes".
-7. **Paused** at the owner's request. See "Where work stopped" in STATUS.md before continuing.
+7. **Any document as knowledge** (`to_facts` in `learn.py`): text, Word, PDF or web page, English or Urdu, becomes checked single facts.
+8. **Human details** found by reading recorded calls: "do you speak English?", a goodbye after an offer, a slurred salaam, male word forms,
+   and `repair`, which swaps a non-word for the closest-sounding word of the company's own knowledge.
 
 ## Files
 | Path | Purpose |
@@ -83,6 +85,8 @@ There is no GPU here, so no neural network was retrained. What is learned instea
 | `tests/niches/run_niches.py` | 600 unseen questions as text | 25 min |
 | `tests/niches/live_calls.py` | 200 real-time voice calls with interruptions; measures delay from the sound | 2 h |
 | `tests/niches/replay.py URL 1\|2` | what the recognizer heard in those calls, asked again as text | 8 min per half |
+| `tests/ask.py ID "question"` | ask one company's agent as text | seconds |
+| `tests/record_calls.py ID OUT a b c` | records demo calls through the real engine | 1 min each |
 | `tests/live.py --sip` | calls through a real Asterisk | minutes |
 
 The niche tests read learned answers from `data/niches.json`; start with `mkdir -p data && cp tests/niches/learned.json data/niches.json`

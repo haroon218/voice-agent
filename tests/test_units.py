@@ -49,4 +49,8 @@ def test_slot_taken_once():
     st = Store(); assert st.book("t", "1", "a", "d", "2026-12-25", "11:00") and not st.book("t", "2", "b", "d", "2026-12-25", "11:00") and st.book("other", "2", "b", "d", "2026-12-25", "11:00")
 def test_tenants_are_separate():
     st = Store(); st.start("c", "a", "x", "0300"); st.remember("a", "0300", "c", name="Ali"); st.book("a", "0300", "Ali", "d", "2026-12-25", "11:00"); assert st.caller("b", "0300") is None and st.bookings("b", "0300") == [] and st.bookings("a", "") == []
+def test_goodbye_after_offer(): a = agent(); s, _ = a.start("1", ""); s.pending = "transfer?"; assert any(isinstance(x, Hangup) for x in say(a, s, "نہیں شکریہ، اللہ حافظ"))
+def test_speaks_english():
+    a = agent(); s, _ = a.start("1", ""); r = say(a, s, "Hello, do you speak English?"); assert r[0].key == "speak"
+def test_unclear_salam(): a = agent(); s, _ = a.start("1", ""); assert say(a, s, "Asalaikum")[0].key in ("hello", "hi")
 def test_transfer_on_request(): a = agent(); s, _ = a.start("1", ""); assert any(isinstance(x, Transfer) for x in say(a, s, "مجھے کسی انسان سے بات کرنی ہے"))

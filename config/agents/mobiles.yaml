@@ -1,0 +1,27 @@
+id: mobiles
+tenant: mobiles
+numbers: []
+company:
+  ur: رضا موبائلز
+  en: Raza Mobiles
+persona:
+  name:
+    ur: ثنا
+    en: Sana
+  gender: female
+languages:
+- ur
+- en
+default_language: ur
+voices:
+  ur: sana
+  en: sana
+timezone: Asia/Karachi
+knowledge:
+- config/knowledge/mobiles.md
+transfer:
+  context: agents
+  extension: '2000'
+greeting:
+  ur: السلام علیکم، رضا موبائلز سے ثنا بات کر رہی ہوں۔ جی بتائیں، میں آپ کی کیا مدد کر سکتی ہوں؟
+  en: Hello, this is Sana from Raza Mobiles. How can I help you?

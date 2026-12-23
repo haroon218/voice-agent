@@ -1,6 +1,6 @@
 """Learn a company from its list of facts: a natural spoken answer for each fact, plus the ways callers may ask for it.
 Runs once, before any call, with a stronger model than the live one. Every answer is checked against its fact."""
-import asyncio, re
+import asyncio, difflib, re
 from .text import numbers, norm, is_urdu
 
 STYLE = """You prepare a phone agent (a warm, experienced Pakistani woman) for calls. For the given fact write:
@@ -29,7 +29,7 @@ Q: کیا دوسرے بینک کا چیک جمع ہو جائے گا | میرے �
 SPELL = {"MRI": "ایم آر آئی", "CT": "سی ٹی", "ECG": "ای سی جی", "WhatsApp": "واٹس ایپ", "AC": "اے سی", "CNIC": "شناختی کارڈ", "SMS": "ایس ایم ایس", "USB": "یو ایس بی", "PC": "پی سی", "CNG": "سی این جی", "CV": "سی وی", "UPS": "یو پی ایس", "CCTV": "سی سی ٹی وی", "SIM": "سم", "BP": "بی پی", "PTA": "پی ٹی اے", "ATM": "اے ٹی ایم", "BS": "بی ایس", "IVF": "آئی وی ایف", "IELTS": "آئلٹس", "CSS": "سی ایس ایس", "DHA": "ڈی ایچ اے", "UK": "یو کے", "kVA": "کے وی اے", "ml": "ایم ایل", "cc": "سی سی", "3D": "تھری ڈی", "am": "", "pm": ""}
 
 
-FORM = 'root ::= "UR: " u "\\n" %s"Q: " q "| " q "| " q "\\n"\nu ::= [^A-Za-z\\n*|]{8,330}\nq ::= [^A-Za-z\\n*|]{6,90}\ne ::= [^\\n*|]{4,330}'  # fixed layout, Urdu letters only
+FORM = 'root ::= "UR: " u "\\n" %s"Q: " q "| " q "| " q "\\n"\nu ::= ([^A-Za-z{}\\n*|] | "{" [A-H] "}"){8,330}\nq ::= [^A-Za-z\\n*|]{6,90}\ne ::= [^\\n*|]{4,330}'  # fixed layout, Urdu letters only
 BOOKISH = re.compile("دستیاب|درکار|ادائیگی|مہیا|فراہم کی")
 
 
@@ -60,21 +60,120 @@ def parse(r):
 def tidy(ur):
     """Drop a closing question the fact cannot support ("which time do you want?"): the agent should answer, not interview."""
     import zlib; ur = re.sub(r"(چیک|بیک|پک|سیٹ|میک|سٹارٹ|اسٹارٹ) آپ(?= )", r"\1 اپ", ur)
+    ur = re.sub(r"شام (کے )?(?=(8|9|10|11|آٹھ|نو|دس|گیارہ) بجے)", r"رات \1", ur)  # nobody says "ten in the evening"
+    ur = re.sub(r"\bکا (?=\d+ روپے (لگتے|لگیں))", "کے ", ur); ur = ur.replace("قبول کرتے ہیں", "لے لیتے ہیں").replace("قبول کرتی ہیں", "لے لیتی ہیں").replace("قبول نہیں کرتے", "نہیں لیتے")
     if zlib.crc32(ur.encode()) % 2: ur = re.sub("^(جی|دیکھیں)، ", "", ur)  # half the answers start straight away: a "ji" every time sounds like a machine
     parts = re.findall(r"[^۔؟]+[۔؟]?", ur); return "".join(parts[:-1]).strip() if len(parts) > 1 and parts[-1].strip().endswith("؟") else ur
 
 
+CONTACT = re.compile(r"(?:https?://|www\.)\S*[\w/]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+\d[\d\s()-]{7,}\d|(?<!\d)0\d[\d-]{8,}\d")
+
+
 async def learn_fact(llm, company, head, fact, english=True):
+    """Emails, web addresses and phone numbers are set aside, so that the model cannot change a single letter of them."""
+    keep = list(dict.fromkeys(CONTACT.findall(fact))); f = fact
+    for i, k in enumerate(keep): f = f.replace(k, "{%s}" % "ABCDEFGH"[i % 8])
+    o = await _learn_fact(llm, company, head, f, english, len(keep)); o["fact"] = fact
+    for k in ("ur", "en"):
+        for i, x in enumerate(keep): o[k] = re.sub(r"\{\s*%s\s*\}" % "ABCDEFGH"[i % 8], x, o[k]) if k in o else None
+        if o.get(k) is None: o.pop(k, None)
+    return o
+
+
+async def _learn_fact(llm, company, head, fact, english, slots):
     """english=False: the fact is already good spoken English. The model needs two slots, so that neither prompt is read twice."""
     why = ""; style = STYLE if english else re.sub(r"^EN: .*\n", "", STYLE, flags=re.M)
     for t in range(3):
         r = await llm.text([{"role": "system", "content": style}, {"role": "user", "content": f"Company: {company}\n{'Topic: ' + head + chr(10) if head else ''}Fact: {fact}{chr(10) + 'Your last try was wrong (' + why + '). Fix it.' if why else ''}"}], grammar=FORM % ('"EN: " e "\\n" ' if english else ""), max_tokens=330, temperature=0.2 + 0.25 * t, wait=240, slot=0)
-        ur, en, qs = parse(r); why = problem(fact, ur, t == 2)
+        ur, en, qs = parse(r); hold = ["{%s}" % c for c in "ABCDEFGH"[:slots]]; plain = lambda x: re.sub(r"\{\s*[A-H]\s*\}", "", x); why = problem(plain(fact), plain(ur), t == 2) or next((f"{h} is missing: write it exactly like that" for h in hold if h not in ur), "")
+        if english and not why and any(h not in en for h in hold): en = fact
         if not why:
             v = await llm.text([{"role": "user", "content": f"Fact: {fact}\nReply: {ur}\nDoes the reply state anything that the fact does not say, or contradict it? Polite words and rewording are fine. Answer YES or NO."}], grammar='root ::= "YES" | "NO"', max_tokens=3, wait=240, slot=1)
             if v.startswith("NO"): return {"fact": fact, "ur": ur, "en": en if nums(en) <= nums(fact) | {x % 12 for x in nums(fact)} and en else fact, "questions": qs, "checked": 3}
             why = "it added or changed something"
     return {"fact": fact, "en": fact, "questions": [], "checked": 0, "failed": why}
+
+
+def read_document(path):
+    """Plain text of a .txt, .md, .csv, .html, .docx or .pdf file."""
+    import html, zipfile; e = path.lower().rsplit(".", 1)[-1]
+    if e == "docx":
+        x = zipfile.ZipFile(path).read("word/document.xml").decode("utf8"); return html.unescape(re.sub("<[^>]+>", "", re.sub(r"</w:p>|<w:br/>", "\n", re.sub(r"</w:tc>", " | ", x))))
+    if e == "pdf":
+        from pypdf import PdfReader
+        return "\n".join(p.extract_text() or "" for p in PdfReader(path).pages)
+    t = open(path, encoding="utf-8-sig").read()
+    if e in ("html", "htm"): t = html.unescape(re.sub("<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>|</(p|li|h\d|tr|div)>|<br ?/?>", "\n", t)))
+    return t
+
+
+SPLIT = """You turn a company's document into a list of facts for its phone agent. Output only lines of these two kinds:
+# Topic
+- one fact
+Rules: Simple English, also when the document is in Urdu or Roman Urdu. One fact per line, 5 to 30 words, understandable alone: name the thing, never "it" or "this". Copy every number, price, name, time and condition exactly. Keep things that go together together (a price with its condition). Include what is NOT offered. In a price list or table, one line for each item. A list of short items (features, tools, names) becomes one or two facts, not one each. Question and answer pairs: write the answer as a fact. Skip slogans, greetings and repeated text. Add nothing that is not in the document, and never write what the document does not mention. In Urdu, "چھٹی 12 بجے ہوتی ہے" means it closes at 12 pm. Say each thing once. After the last fact output END."""
+
+
+RULES = re.compile(r"(agent|assistant|bot) (rules|instructions)|how to use this|rules for the (agent|assistant)|instructions for", re.I)
+
+
+def tidy_document(text):
+    """Take out what no caller should hear: links to the page itself, and the company's rules for the agent. Returns (text, rules)."""
+    text = re.sub(r"(?m)^\W*(Page|Source|Read more|All services|Learn more):? *https?://\S+.*$", "", text); L = text.split("\n"); out, rules, on = [], [], False
+    for i, x in enumerate(L):
+        bullet = re.match(r"\s*([*•-]|\d+[.)])\s", x)
+        if not bullet and len(x) < 90 and RULES.search(x): on = True; continue
+        if on and bullet: rules.append(re.sub(r"^\s*([*•-]|\d+[.)])\s*", "", x).strip()); continue
+        if on and x.strip(): on = not rules or False
+        if on and x.strip(): rules.append(x.strip()); continue
+        out.append(x)
+    return "\n".join(out), rules
+
+
+def simple(t):
+    """Already a list with one short English fact per line?"""
+    L = [x.strip() for x in t.split("\n") if x.strip() and not x.strip().startswith("#")]
+    return bool(L) and all(len(x) <= 220 and not is_urdu(x) and len(re.findall(r"[.!?]\s+[A-Z]", x)) < 2 and len(x.split()) > 2 and "|" not in x and not x.endswith(("?", ":")) for x in L)
+
+
+async def to_facts(llm, text, say=print):
+    """Any document as a list of facts. Returns the lines and the numbers of the document that no fact contains."""
+    if simple(text): return text, []
+    text = re.sub(r"\n\s*\n(?=\s*([*•-]|\d+[.)])\s)", "\n", text); parts, cur = [], ""  # a list stays with the line above it
+    for x in re.split(r"\n\s*\n|(?<=\n)(?=#)", text):  # whole paragraphs, about 1500 characters at a time
+        for y in ([x] if len(x) < 1800 else re.findall(r"(?s).{1,1500}(?:\n|[.۔!?](?=\s)|$)", x)):
+            if cur and len(cur) + len(y) > 1500: parts.append(cur); cur = ""
+            cur += y.strip() + "\n\n"
+    parts += [cur] if cur.strip() else []; out = []; seen = set(); lost = []
+    digits = lambda t: {n for n in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", t))}
+    for i, x in enumerate(parts):
+        say(f"reading part {i + 1} of {len(parts)}"); have = digits(x) | {str(n) for n in numbers(x)}; best = None
+        for t in range(2):
+            L, r = [], ""; gen = llm.stream([{"role": "system", "content": SPLIT}, {"role": "user", "content": "Document:\n" + x}], grammar='root ::= line+ "END"\nline ::= ("# " | "- ") [^\\n]{3,260} "\\n"', max_tokens=200 + len(x), temperature=0.3 * t, wait=300, slot=0)
+            async for d in gen:
+                r += d
+                while "\n" in r:
+                    l, r = r.split("\n", 1); L.append(l.strip())
+                f = [l for l in L if l[0] == "-"]  # a model that has nothing left to say repeats itself or lists what is missing: stop there
+                if f and (re.search("document does not|not (mention|specif)", f[-1]) or any(difflib.SequenceMatcher(None, f[-1].lower(), y.lower()).ratio() > 0.93 and digits(y) == digits(f[-1]) for y in f[:-1])): L = L[:len(L) - 1 - L[::-1].index(f[-1])]; break
+            await gen.aclose(); good = [l for l in L if l[0] == "#" or all(n in have or str(int(n) - 12) in have or str(int(n) + 12) in have for n in digits(l))]  # a number the document lacks: drop that line
+            good = [l for i, l in enumerate(good) if l[0] == "-" or i + 1 < len(good) and good[i + 1][0] == "-"]  # no empty headings
+            miss = digits(x) - digits("\n".join(good)) - {str(n) for n in numbers("\n".join(good))}
+            if best is None or len(miss) < len(best[1]): best = (good, miss)
+            if not miss: break
+        out += [l for l in best[0] if l[0] == "#" or not (l.lower() in seen or seen.add(l.lower()))]; lost += sorted(best[1])
+    return "\n".join(l if l[0] == "#" else l[2:] for l in out) + "\n", lost
+
+
+async def learn_names(llm, text, path):
+    """Web names run words together (techbridgeconsultancy): learn how to say them. Saved in config/lexicon.yaml."""
+    import yaml; lex = yaml.safe_load(open(path, encoding="utf8")) or {}; new = {}
+    for w in {x.lower() for m in CONTACT.findall(text) for x in re.findall(r"[A-Za-z]{9,}", re.sub("^https?", "", m.split("/contact")[0]))} - set(lex.get("en") or {}):
+        r = await llm.text([{"role": "user", "content": f"Split this web name into its words with spaces, changing no letter: {w}"}], grammar="root ::= " + ' " "? '.join(f'"{c}"' for c in w), max_tokens=40, wait=240, slot=0)
+        u = await llm.text([{"role": "user", "content": f"Write these English words in Urdu letters as they sound, words separated by spaces: {r}"}], grammar='root ::= [\u0621-\u06d3 ]{4,60} "\\n"', max_tokens=40, wait=240, slot=0)
+        if " " in r: new[w] = (r, u.strip())
+    for w, (e, u) in new.items(): lex["en"] = {**(lex.get("en") or {}), w: e}; lex["ur"] = {**(lex.get("ur") or {}), w: u}
+    if new: yaml.safe_dump(lex, open(path, "w", encoding="utf8"), allow_unicode=True)
+    return new
 
 
 async def learn_words(llm, texts, slot=-1):

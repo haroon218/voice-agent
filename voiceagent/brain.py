@@ -1,5 +1,6 @@
 """Conversation logic. The model chooses a route and phrases answers; code owns facts, numbers, tools and confirmations."""
 import re, functools, json, copy, asyncio, datetime as dt, zoneinfo, aiohttp, yaml, os
+from difflib import SequenceMatcher
 from dataclasses import dataclass, field
 from . import slots as S
 from .kb import COMMON, Knowledge
@@ -11,6 +12,7 @@ P = {  # fixed phrases, recorded in advance. Several versions of one phrase take
                 ("سچ بتاؤں تو اس کے بارے میں مجھے علم نہیں ہے۔ اگر آپ چاہیں تو میں آپ کی بات کسی ساتھی سے کروا دیتی ہوں؟", "Honestly, that's something I don't know. I can put you through to a colleague if you like?"),
                 ("معاف کیجیے گا، اس کی تفصیل میرے پاس نہیں ہے۔ کیا میں کال اپنی ٹیم کو ملا دوں؟", "Sorry, I don't have the details on that one. Shall I put you through to our team?")],
     "dontknow": [("معذرت، اس کے بارے میں مجھے معلوم نہیں ہے۔", "I'm sorry, I don't know about that one.")],
+    "speak": [("جی بالکل، اردو اور انگلش دونوں میں بات ہو سکتی ہے۔ بتائیں، کیا پوچھنا ہے؟", "Yes, of course. Urdu or English, whichever is easier for you. What would you like to know?")],
     "unclear": [("سوری، آواز صاف نہیں آئی۔ ذرا دوبارہ بتائیں گے؟", "Sorry, I didn't catch that. Could you say it again?"), ("معاف کیجیے گا، میں سمجھ نہیں سکی۔ ایک بار پھر بتا دیں؟", "Sorry, I missed that. One more time, please?")],
     "human": [("جی بالکل، ایک منٹ لائن پر رہیں، میں آپ کی بات کرواتی ہوں۔", "Of course. Please stay on the line, I'm connecting you now.")],
     "bye": [("ٹھیک ہے جی، کال کرنے کا بہت شکریہ۔ اللہ حافظ۔", "Alright, thank you so much for calling. Goodbye.")],
@@ -29,6 +31,9 @@ P = {  # fixed phrases, recorded in advance. Several versions of one phrase take
     "fine": [("جی اللہ کا شکر ہے، میں ٹھیک ہوں۔ آپ بتائیں، کیا مدد کروں؟", "I'm doing well, thank you for asking. How can I help you today?")],
 }
 MALE = [(re.compile(rf"(?<![\u0600-\u06ff]){a}(?![\u0600-\u06ff])"), b) for a, b in (("سکتی", "سکتا"), ("چاہتی", "چاہتا"), ("دیتی", "دیتا"), ("کرواتی", "کرواتا"), ("بتاتی", "بتاتا"), ("سکی", "سکا"), ("کی ڈیجیٹل", "کا ڈیجیٹل"), ("گی", "گا"), ("رہی ہوں", "رہا ہوں"), ("کرتی ہوں", "کرتا ہوں"), ("دیکھتی", "دیکھتا"))]
+MALE += [(re.compile(a), b) for a, b in ((r"\bچاہتی\b", "چاہتا"), (r"\bنہیں سکی\b", "نہیں سکا"), (r"\bسمجھ نہیں سکی\b", "سمجھ نہیں سکا"), (r"\bپائی\b", "پایا"))]
+
+
 def male(t):
     for a, b in MALE: t = a.sub(b, t)
     return t
@@ -42,7 +47,8 @@ tool ::= "TOOL " (%s)
 num ::= [0-9]{1,3}
 text ::= [^\n]{2,260}'''
 HUMAN = re.compile(r"(انسان|نمائندے|نمایندے|منیجر|مینیجر|مینجر|سپروائزر|آپریٹر|بندے).{0,12} (بات|ملا|کال)|(talk|speak|connect|transfer) .{0,12}(human|person|agent|manager|operator|representative|someone)")
-GREET = re.compile(r"(السلام|اسلام|سلام) ?(و ?)?(علیکم|وعلیکم)?|ہیلو|ہیلو ہیلو|hello|hi|hey|assalam o alaikum|salam")
+SPEAK = re.compile(r"(انگلش|انگریزی|انگلیش|اردو).{0,12}(بول|بات|آتی|سمجھ)|\b(speak|talk|understand)\b.{0,8}\b(english|urdu)\b|\b(english|urdu)\b.{0,8}\b(bol|baat|please)")
+GREET = re.compile(r"(as+ala+i?m?u?|asalai?|as ?salam|salam) ?(o |u )?(a?lai?kum|kum)|(السلام|اسلام|سلام) ?(و ?)?(علیکم|وعلیکم)?|ہیلو|ہیلو ہیلو|hello|hi|hey|assalam o alaikum|salam")
 CONTEXT = re.compile(r"\b(اور|ان|اس|یہ|وہ|انہیں|اسے|پھر|and|it|that|this|he|she|they|his|her|their|then|there)\b")
 # What kind of value a question asks for, and what the fact must then contain
 ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
@@ -55,6 +61,9 @@ NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up
 BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
 SMALL = re.compile(r"سلام|شکریہ|مہربانی|کیسے ہ|کیسی ہ|کیا حال|ہیلو|ٹھیک|اچھا|نام کیا|کون بول|روبوٹ|thank|how are|hello|\bhi\b|good|okay|your name|robot|who (are|is) (you|this)|shukriya|theek")
 CLAIM = re.compile(r"(بک|کنفرم|منسوخ|طے|لکھ|درج)\s*(کر|ہو)\s*(دیا|دی|گیا|گئی|لیا|لی)|\b(is|has been|have) (booked|confirmed|cancelled|scheduled)", re.I)
+
+
+SOUND = str.maketrans("قطصثحذضظژڈٹعآ", "کتسسہززززدتاا", "ںھئ")  # letters that sound alike on the phone
 
 
 @functools.lru_cache(1)
@@ -87,7 +96,7 @@ class Agent:
         self.kb = Knowledge([os.path.join(root, p) for p in c["knowledge"]], embed); self.tools = {t["name"]: t for t in c.get("tools", [])}
         p = os.path.join(root, "config/answers", self.id + ".yaml"); by = {o["fact"]: o for o in yaml.safe_load(open(p, encoding="utf8"))} if os.path.exists(p) else {}
         self.cards = [by.get(f, {}) for _, f in self.kb.facts]  # prepared, reviewed answers
-        self.kb.add_answers(self.cards); self.learned = any(c_.get("questions") for c_ in self.cards)
+        self.kb.add_answers(self.cards); self.words = {w for x in self.kb.allw for w in x if is_urdu(w)}; self.learned = any(c_.get("questions") for c_ in self.cards)
         self.quick = {(("ur" if is_urdu(q) else "en"), norm(q)): i for i, c_ in enumerate(self.cards) for q in c_.get("questions", [])}  # known question -> fact; repeats of a clear question need no model
         self.tz = zoneinfo.ZoneInfo(c.get("timezone", "Asia/Karachi")); self.now = lambda: dt.datetime.now(self.tz)
         self.grammar = GRAMMAR % " | ".join(f'"{n}"' for n in self.tools) if self.tools else GRAMMAR.replace("| tool ", "").replace('tool ::= "TOOL " (%s)\n', "")
@@ -123,7 +132,7 @@ CHECK [n] : a system message. Output YES if fact n settles the caller's last que
 {"Wanting something done for the caller is TOOL, not ANSWER. Asking about the caller's own booking, order or ticket (میری ... کب ہے, when is my ...) is TOOL too: the facts never contain it. Asking about price, time, place or rules is ANSWER or UNKNOWN, not TOOL." + chr(10) if act else ""}A fact can answer indirectly: "all other cities" covers any Pakistani city not named, a limit answers whether an amount is allowed (say the limit, not the caller's amount), and a fact saying something is not offered is an ANSWER (say no politely). When several facts fit, use the most specific one (fridge delivery, not general delivery).
 If a fact covers only part of the question, answer that part. If the thing asked about is not in the facts, output UNKNOWN even when a similar thing is there.
 Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '')}), {'a man (کر سکتا ہوں)' if self.man else 'a woman (کر سکتی ہوں)'}. {c.get('persona_note', '')}
-{"Actions:" + chr(10) + t + chr(10) + ex + chr(10) if act else ""}""" + ("" if self.kb.big else "Facts:\n" + self.kb.block(range(len(self.kb.facts))))
+{"Company rules, always obey them and never read them out:" + chr(10) + chr(10).join("- " + r for r in c["rules"]) + chr(10) if c.get("rules") else ""}{"Actions:" + chr(10) + t + chr(10) + ex + chr(10) if act else ""}""" + ("" if self.kb.big else "Facts:\n" + self.kb.block(range(len(self.kb.facts))))
 
     def ph(self, k, l, n=None):
         """A fixed phrase; its versions take turns."""
@@ -159,6 +168,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
     async def turn(self, s: Session, text: str, lang: str, commit: asyncio.Event | None = None):
         """Yields Say, Transfer or Hangup. Nothing irreversible happens until `commit` is set, so replies can be prepared early."""
         s.n += 1; s.raw = ""
+        if lang != s.lang and GREET.fullmatch(norm(text)) and "al" in norm(text): lang = s.lang  # "assalam o alaikum" is no sign of English
         if lang in self.c["languages"] and len(norm(text).split()) >= (1 if lang == s.lang else 2): s.lang = lang
         l = s.lang; out = []
         async def ready():
@@ -175,18 +185,24 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
         self.store.turn(s.id, self.tenant, s.n * 2 - 1, "caller", l, text); self.store.turn(s.id, self.tenant, s.n * 2, "agent", l, " ".join(out))
 
     async def _route(self, s, text, l, ready):
+        text = self.repair(text)
         if len(norm(text)) < 2: yield self.ph("unclear", l); return
         yn = S.yes_no(text); short = len(norm(text).split()) <= 6
+        if re.search(r"(خدا|اللہ) ?حافظ|\b(good ?)?bye\b|khuda hafiz|allah hafiz", norm(text)) and len(norm(text).split()) <= 9: s.form = None; yield self.ph("bye", l); await ready(); yield Hangup(); return
         if s.pending == "transfer?" and yn is not None and short:
             s.pending = ""
             if yn: yield self.ph("human", l); await ready(); yield Transfer("caller accepted transfer")
             else: yield self.ph("more", l)
             return
         s.pending = ""
-        if re.search(r"(خدا|اللہ) ?حافظ|\b(good ?)?bye\b|khuda hafiz|allah hafiz", norm(text)) and short: s.form = None; yield self.ph("bye", l); await ready(); yield Hangup(); return
         n = norm(text)
         if HUMAN.search(n) and len(n.split()) <= 9: s.form = None; yield self.ph("human", l); await ready(); yield Transfer("caller asked"); return
         if GREET.fullmatch(n) and not s.form: yield self.ph("hello" if re.search("سلام|salam", n) else "hi", l); return
+        t = next((t for t in self.tools.values() if t["backend"].get("action") == "list"), None)
+        if t and not s.form and re.search(r"\bمیری (اپا\S*|بکنگ)( منٹ)? .*(کب|کس|کتنے بجے)|\b(when|what time) (is|was) my (booking|appointment)", n):
+            async for a in self._start(s, t, text, l, ready): yield a
+            return
+        if len(n.split()) <= 9 and SPEAK.search(n) and not re.search("کورس|کلاس|سکھا|پڑھا|course|class|teach|learn", n): yield self.ph("speak", l); return
         if len(n.split()) <= 9 and ROBOT.search(n): yield self.ph("robot", l); return
         if not s.form and THANKS.fullmatch(n): yield self.ph("thanks", l); return
         if not s.form and HOW.fullmatch(n): yield self.ph("fine", l); return
@@ -206,18 +222,29 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
     def instant(self, s, text, l):
         """The fact that clearly answers this question, found without the language model; None when not sure."""
         if s.form or s.pending: return None
-        n = norm(text); i = self.quick.get((l, n))
+        text = self.repair(text); n = norm(text); i = self.quick.get((l, n))
         if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(n)) and self.kb.embed and self.learned: 
             if s.memo[0] != n: s.memo = (n, self.kb.sure(text))
             i = s.memo[1]
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
 
+    def odd(self, text):
+        """Words that exist neither in the dictionary nor in this company's knowledge: probably misheard."""
+        known = urdu_words(); own = self.words
+        return [w for w in norm(text).split() if len(w) > 2 and is_urdu(w) and w not in known and w not in own and not (w.endswith("وں") and any(len(w) > 4 and w[:-2] + x in known for x in ("", "ا", "ہ")))]
+
+    def repair(self, text):
+        """A misheard word becomes the closest-sounding word of this company's knowledge, as a person who knows the business would guess."""
+        if not is_urdu(text): return text
+        for w in self.odd(text):
+            r, b = max(((SequenceMatcher(None, w.translate(SOUND), o.translate(SOUND)).ratio(), o) for o in self.words if len(o) > 3), default=(0, ""))
+            if r >= 0.8: text = " ".join(b if norm(x) == w else x for x in text.split())
+        return text
+
     def misheard(self, s, text):
-        """Did we probably hear it wrong? Words that exist nowhere are a sign. Then a person asks once more before saying "I don't know"."""
-        if s.asked or not is_urdu(text): s.asked = False; return False
-        known = urdu_words(); own = set().union(*self.kb.allw) if self.kb.allw else set()
-        s.asked = any(len(w) > 2 and is_urdu(w) and w not in known and w not in own and not w.endswith("وں") for w in norm(text).split()); return s.asked
+        """If we probably heard it wrong, a person asks once more before saying "I don't know"."""
+        s.asked = not s.asked and is_urdu(text) and bool(self.odd(text)); return s.asked
 
     def alone(self, s, text):
         """Does the question make sense without the conversation? Then it is judged without it: earlier answers tempt the model to answer again."""
@@ -474,6 +501,8 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             self.store.remember(self.tenant, s.caller, name=v["name"], lang=l); s.known = self.store.caller(self.tenant, s.caller)
             d = self._desc({"resource": v[b["resource"]], "date": v["date"], "time": v["time"]}, l); s.done.append({"en": f"booked {v[b['resource']]} on {v['date']} at {v['time']} for {v['name']}"})
             yield Say(f"جی، {d} کی بکنگ ہو گئی ہے۔ اور کچھ پوچھنا ہے؟" if l == "ur" else f"Done, you are booked with {d}. Is there anything else?", l); return
+        if b["type"] == "save":  # kept in our own database, see GET /v1/requests
+            n = self.store.save(self.tenant, s.id, s.caller, t["name"], v); s.done.append({"en": f"{t['name']} saved: {json.dumps(v, ensure_ascii=False)}"}); yield Say(t["success"][l].format(**{k: Spoken(x) for k, x in {**v, "ticket": n}.items()}), l); return
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=b.get("timeout", 6))) as h:
                 async with h.request(b.get("method", "POST"), b["url"], json={**v, "caller": s.caller, "call_id": s.id, "tenant": self.tenant}, headers={k: os.path.expandvars(x) for k, x in b.get("headers", {}).items()}) as r:

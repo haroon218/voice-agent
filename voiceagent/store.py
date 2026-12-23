@@ -6,6 +6,7 @@ create table if not exists calls(id text primary key, tenant text not null, agen
 create table if not exists turns(call text, tenant text not null, n integer, who text, lang text, text text, meta text, at real);
 create table if not exists callers(tenant text not null, caller text not null, name text, lang text, last_call text, primary key(tenant, caller));
 create table if not exists bookings(id integer primary key, tenant text not null, caller text, name text, resource text, date text, time text, status text, made real);
+create table if not exists requests(id integer primary key, tenant text not null, call text, caller text, kind text, data text, made real);
 create index if not exists t1 on turns(tenant, call); create index if not exists c1 on calls(tenant, caller);
 create unique index if not exists b1 on bookings(tenant, resource, date, time) where status = 'booked';"""
 
@@ -46,6 +47,11 @@ class Store:
     def book(self, tenant, caller, name, resource, date, tm):
         try: self.q("insert into bookings(tenant,caller,name,resource,date,time,status,made) values(?,?,?,?,?,?,'booked',?)", tenant, caller, name, resource, date, tm, time.time()); return True
         except sqlite3.IntegrityError: return False
+
+    def save(self, tenant, call, caller, kind, data):
+        with self.lock: return self.db.execute("insert into requests(tenant,call,caller,kind,data,made) values(?,?,?,?,?,?)", (tenant, call, caller, kind, json.dumps(data, ensure_ascii=False), time.time())).lastrowid
+
+    def requests(self, tenant): return [{**r, "data": json.loads(r["data"])} for r in self.q("select * from requests where tenant=? order by id desc limit 200", tenant)]
 
     def taken(self, tenant, resource, date): return {r["time"] for r in self.q("select time from bookings where tenant=? and resource=? and date=? and status='booked'", tenant, resource, date)}
     def cancel(self, tenant, id): self.q("update bookings set status='cancelled' where tenant=? and id=?", tenant, id)

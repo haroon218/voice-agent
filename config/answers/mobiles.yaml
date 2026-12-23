@@ -1,0 +1,120 @@
+- fact: We are open from 11 am to 10 pm, Monday to Saturday.
+  ur: جی، ہم پیر سے ہفتہ تک صبح 11 بجے سے رات 10 بجے تک کھلے رہتے ہیں۔
+  en: Yes, we are open from 11 am to 10 pm, Monday to Saturday.
+  questions:
+  - آپ کا سٹور کب کھلتا ہے
+  - کیا ہفتے میں چھ دن کھلے رہتے ہیں
+  - کیا آپ رات کو دیر تک کھلے رہتے ہیں
+  checked: 3
+- fact: We are closed on Sunday.
+  ur: جی، ہم اتوار کو بند رہتے ہیں۔
+  en: We are closed on Sunday.
+  questions:
+  - کیا اتوار کو بھی دکان کھلی ہوتی ہے
+  - کیا آپ اتوار کو کام نہیں کرتے
+  - اتوار کو کیا ہوتا ہے آپ کے یہاں
+  checked: 3
+- fact: We sell new and used mobile phones, chargers, covers and handsfree.
+  ur: ہم نئے اور استعمال شدہ موبائل فونز، چارجرز، کورز اور ہینڈ فری بھی بیچتے ہیں۔
+  en: Yes, we sell new and used mobile phones, chargers, covers, and handsfree.
+  questions:
+  - آپ کے پاس کس طرح کے فونز ملیں گے
+  - کیا آپ پرانے فونز بھی دیتے ہیں
+  - موبائل کے ساتھ کیا کیا چیزیں ملتی ہیں
+  checked: 3
+- fact: All new phones are PTA approved.
+  ur: جی بالکل، ہمارے پاس جو بھی نئے فون ہیں، وہ سب پی ٹی اے اپرووڈ ہیں۔
+  en: Yes, all the new phones we have are PTA approved.
+  questions:
+  - کیا آپ کے پاس پی ٹی اے والے فون ہیں
+  - کیا یہ فون پی ٹی اے سے منظور شدہ ہیں
+  - کیا سارے نئے فون پی ٹی اے کے ہیں
+  checked: 3
+- fact: Used phones come with a seven day checking warranty.
+  ur: جی، ہمارے استعمال شدہ فونز پر 7 دن کی چیکنگ وارنٹی ملتی ہے۔
+  en: Yes, our used phones come with a 7-day checking warranty.
+  questions:
+  - استعمال شدہ فونز پر کیا گارنٹی ملتی ہے
+  - کیا پرانے فونز میں کوئی وارنٹی ہے
+  - کیا استعمال شدہ فونز چیک ہو سکتے ہیں
+  checked: 3
+- fact: New phones come with a one year company warranty.
+  ur: نئے فونز کے ساتھ کمپنی کی ایک سال کی وارنٹی ملتی ہے۔
+  en: Yes, new phones come with a one-year company warranty.
+  questions:
+  - نئے فون پر کتنی وارنٹی ملتی ہے
+  - کیا فون میں ایک سال کی گارنٹی ہے
+  - فون کی وارنٹی کتنی ہوتی ہے
+  checked: 3
+- fact: Screen replacement takes about two hours.
+  ur: جی، سکرین بدلنے میں تقریباً دو گھنٹے لگتے ہیں۔
+  en: Yes, screen replacement takes about two hours.
+  questions:
+  - سکرین بدلنے میں کتنا ٹائم لگتا ہے
+  - کیا سکرین بدلنے میں زیادہ ٹائم لگے گا
+  - ریپیئر کے لیے کتنا ٹائم چاہیے
+  checked: 3
+- fact: Battery replacement costs 2500 rupees and takes 30 minutes.
+  ur: بیٹری بدلنے کے 2500 روپے لگتے ہیں، اور آدھے گھنٹے میں، یعنی 30 منٹ میں، ہو جاتی ہے۔
+  en: Battery replacement costs 2500 rupees and takes 30 minutes.
+  questions:
+  - بیٹری بدلنے کا کتنا خرچہ ہے
+  - بیٹری بدلنے میں کتنا ٹائم لگے گا
+  - بیٹری ریپیئر کی فیس کیا ہے
+  checked: 3
+- fact: We do not repair laptops.
+  ur: معذرت، لیپ ٹاپ تو ہم ریپیئر نہیں کرتے۔
+  en: I'm sorry, we don't repair laptops.
+  questions:
+  - کیا آپ لیپ ٹاپ ٹھیک کر دیتے ہیں
+  - لیپ ٹاپ کی ریپیئر ہوتی ہے آپ کے پاس
+  - کیا لیپ ٹاپ کا کام ہوتا ہے آپ کے پاس
+  checked: 3
+- fact: We accept cash, bank transfer, Easypaisa and JazzCash.
+  ur: ہم کیش، بینک ٹرانسفر، ایزی پیسہ اور جاز کیش، سب لے لیتے ہیں۔
+  en: We accept cash, bank transfer, Easypaisa, and JazzCash.
+  questions:
+  - پیمنٹ کے کیا طریقے ہیں
+  - میں پیسے کیسے دے سکتا ہوں
+  - کیا آپ صرف بینک ٹرانسفر لیتے ہیں
+  checked: 3
+- fact: Installments are available for 6 months with 30 percent advance.
+  ur: جی بالکل، آپ 6 مہینے کی قسطوں پر لے سکتے ہیں، اس کے لیے 30 فیصد ایڈوانس دینا ہوگا۔
+  en: Yes, you can take it on 6 months installments, you will need to give 30 percent advance for that.
+  questions:
+  - کیا چیزیں انسٹالمنٹس پر مل سکتی ہیں
+  - 6 مہینے کی قسطوں کا کیا طریقہ ہے
+  - ایڈوانس کتنا دینا پڑتا ہے
+  checked: 3
+- fact: Delivery inside Lahore is free and takes one day.
+  ur: جی، لاہور کے اندر ڈیلیوری بالکل فری ہے اور ایک دن میں پہنچ جاتی ہے۔
+  en: Yes, delivery inside Lahore is free and takes one day.
+  questions:
+  - لاہور میں ڈیلیوری کتنے پیسے ہے
+  - کیا لاہور میں فری ڈیلیوری ہے
+  - لاہور میں سامان کب پہنچے گا
+  checked: 3
+- fact: Delivery to other cities costs 300 rupees and takes three days.
+  ur: دوسرے شہروں میں ڈیلیوری کے 300 روپے لگتے ہیں، اور 3 دن میں پہنچ جاتی ہے۔
+  en: Delivery to other cities costs 300 rupees and takes 3 days.
+  questions:
+  - دوسرے شہر میں ڈیلیوری کتنے کی ہے
+  - باہر شہر میں سامان پہنچنے میں کتنا ٹائم لگتا ہے
+  - کیا دوسرے شہر میں ڈیلیوری 300 روپے میں ہوتی ہے
+  checked: 3
+- fact: You can exchange your old phone; the price is decided after checking it in the shop.
+  ur: آپ اپنا پرانا فون ایکسچینج کر سکتے ہیں۔ اس کی قیمت ہم دکان پر چیک کرنے کے بعد طے کرتے ہیں۔
+  en: Yes, you can exchange your old phone. We decide the price after checking it in the shop.
+  questions:
+  - پرانا فون بدلنا ہے تو کیا کروں
+  - ایکسچینج کی کیا فیس ہے
+  - میرا پرانا فون کتنا ملے گا
+  checked: 3
+- fact: The shop is on Hall Road, Lahore, near Regal Chowk.
+  ur: جی، ہماری شاپ لاہور میں ہال روڈ پر ہے، ریگل چوک کے قریب ہے۔
+  en: Yes, our shop is on Hall Road in Lahore, near Regal Chowk.
+  questions:
+  - آپ کی دکان کہاں ہے
+  - ہال روڈ پر ہے کیا
+  - ریگل چوک کے پاس ہے کیا
+  checked: 3

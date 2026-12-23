@@ -1,0 +1,27 @@
+id: demoschool
+tenant: demoschool
+numbers: []
+company:
+  ur: النور سکول
+  en: Al Noor School
+persona:
+  name:
+    ur: عمر
+    en: Omar
+  gender: male
+languages:
+- ur
+- en
+default_language: ur
+voices:
+  ur: omar
+  en: omar
+timezone: Asia/Karachi
+knowledge:
+- config/knowledge/demoschool.md
+transfer:
+  context: agents
+  extension: '2000'
+greeting:
+  ur: السلام علیکم، النور سکول سے عمر بات کر رہا ہوں۔ جی بتائیں، میں آپ کی کیا مدد کر سکتا ہوں؟
+  en: Hello, this is Omar from Al Noor School. How can I help you?

@@ -37,18 +37,23 @@ python -m voiceagent.server      # wait for READY
 Or: `docker build -t voiceagent . && docker run --network host -v ./models:/app/models -v ./data:/app/data voiceagent`
 (run the download script first).
 
-## Add a company: teach it the facts
-1. Write the facts in a text file, one per line. `# Topic` headings are optional.
-2. With the language model running:
-   ```
-   python scripts/learn.py myshop --company "My Shop" --company-ur "مائی شاپ" --facts facts.txt --voice sana --number 1000
-   ```
-   Learning writes, for each fact, a natural spoken answer in Urdu and English and the ways callers may ask for it. It checks
-   each answer against its fact (numbers, script, added claims), learns how to pronounce new words, tests itself, and lists
-   facts that are easily confused or seem to disagree. About 10 seconds per fact on 4 cores.
-3. **Have an Urdu speaker read `config/answers/<id>.yaml`**: these sentences are what callers hear. Correct a sentence there
-   and it stays; learning again touches only new or changed facts.
-4. Restart the server.
+## Add your knowledge base
+Give it any document: text, Word (.docx), PDF, a saved web page, or a simple list. English, Urdu or both. Nothing in the code changes
+from one business to the next.
+```
+python scripts/learn.py myshop --company "My Shop" --company-ur "مائی شاپ" --facts info.pdf prices.docx --voice sana --number 1000
+```
+(the language model must be running). This takes three steps, about 10 to 15 seconds per fact on 4 cores:
+1. The document becomes single facts in `config/knowledge/<id>.md`. **Check this file.** The agent knows only what is in it. Numbers
+   that are not in the document are refused, and numbers it could not place are listed for you.
+2. For each fact it prepares a natural spoken answer in Urdu and English and the ways callers may ask, and checks the answer.
+3. It learns to pronounce new words, tests itself, and lists facts that are easily confused or seem to disagree.
+
+Then have an Urdu speaker read `config/answers/<id>.yaml`: these sentences are what callers hear. A corrected sentence stays.
+Try it with `python tests/ask.py myshop "your question"`, and restart the server.
+
+To change what it knows, edit the `.md` file and run `python scripts/learn.py myshop` (only changed facts are learned again), or
+replace everything with `--facts new.pdf`. Scanned pages without text cannot be read.
 
 During a call, a question that clearly matches a learned one is answered at once from recorded speech. Anything else goes to
 the language model, which must name the fact it uses; code then checks numbers and claims before a word is spoken.

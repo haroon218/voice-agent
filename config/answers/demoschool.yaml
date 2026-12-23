@@ -1,0 +1,80 @@
+- fact: The school is located in Gulberg Lahore.
+  ur: اس اسکول کی لوکیشن گلبرگ لاہور میں ہے۔
+  en: Yes, the location of this school is in Gulberg Lahore.
+  questions:
+  - اس سکول کہاں ہے
+  - سکول کا پتہ کیا ہے
+  - کیا یہ لاہور میں ہے؟ (اگر کالر نے پہلے شہر کا ذکر نہ کیا ہو)
+  checked: 3
+- fact: The school provides education from Nursery to Class Ten.
+  ur: ہمارے اسکول میں نرسری سے لے کر کلاس 10 تک تعلیم دی جاتی ہے۔
+  en: Yes, our school provides education from Nursery to Class 10.
+  questions:
+  - اس اسکول میں کون کون سی کلاسز ہیں
+  - یہاں سے کون سی کلاس تک پڑھایا جاتا ہے
+  - نرسری سے کون سی کلاس تک پڑھایا جاتا ہے
+  checked: 3
+- fact: School time is from 8 AM to 1:30 PM.
+  ur: سکول کا ٹائم صبح 8 بجے سے دوپہر 1:30 تک ہوتا ہے۔
+  en: Yes, the school timing is from 8 AM to 1:30 PM.
+  questions:
+  - سکول کب کھلتا ہے
+  - سکول کا ٹائم کیا ہے
+  - صبح کتنے بجے سکول شروع ہوتا ہے
+  checked: 3
+- fact: On Friday the school closes at 12 PM.
+  ur: جمعے کو چھٹی دوپہر 12 بجے ہو جاتی ہے۔
+  en: Yes, the On Friday the school closes at 12 PM.
+  questions:
+  - فرائیڈے کو چھٹی کب ہے
+  - سکول میں فرائیڈے کی چھٹی کا ٹائم کیا ہے
+  - فرائیڈے کی چھٹی کتنے بجے ہے
+  checked: 3
+- fact: The monthly fee for Nursery is 4500 Rupees.
+  ur: نرسری کی ماہانہ فیس 4500 روپے ہے۔
+  en: Yes, the monthly fee for Nursery is 4500 Rupees.
+  questions:
+  - نرسری کی فیس کتنی ہے
+  - نرسری کی ماہانہ فیس کیا ہے
+  - نرسری میں پڑھانے کا خرچہ کتنا ہے
+  checked: 3
+- fact: The fee for Classes Nine to Ten is 7000 Rupees.
+  ur: کلاس 9 سے 10 کی فیس 7000 روپے ہے۔
+  en: The fee for classes 9 to 10 is 7000 rupees.
+  questions:
+  - نویں اور دسویں کلاس کی فیس کتنی ہے
+  - کلاس 9 سے 10 کی فیس کیا ہے
+  - 9 اور 10ویں کلاس کی فیس بتا دیں
+  checked: 3
+- fact: The admission fee is 10000 Rupees and is paid only once.
+  ur: ایڈمیشن فیس 10000 روپے ہے اور یہ صرف ایک بار دینی ہوتی ہے۔
+  en: Yes, the admission fee is 10000 rupees, and you only have to pay it once.
+  questions:
+  - ایڈمیشن فیس کتنی ہے
+  - ایڈمیشن کے لیے کتنا پیسہ دینا ہے
+  - کیا فیس صرف ایک بار دینی ہے
+  checked: 3
+- fact: Siblings receive a 20 percent discount on fees.
+  ur: جی بالکل، اگر آپ کے بچے کے ساتھ کوئی اور بچہ بھی پڑھ رہا ہے تو فیس پر 20 فیصد ڈسکاؤنٹ ملتا ہے۔
+  en: Yes, if you have another child studying with your child, you get a 20 percent discount on the fees.
+  questions:
+  - کیا بہن بھائیوں کو کوئی رعایت ملتی ہے
+  - اگر دو بچے پڑھ رہے ہیں تو فیس میں کتنا کم ملے گا
+  - کیا سبلنگ ڈسکاؤنٹ ہے
+  checked: 3
+- fact: The school does not have its own van.
+  ur: نہیں جی، اس سکول کی اپنی وین نہیں ہے۔
+  en: No, this school does not have its own van.
+  questions:
+  - کیا سکول کی اپنی وین ہے
+  - کیا سکول سے وین چلتی ہے
+  - ٹرانسپورٹ کے لیے کیا سہولت ہے
+  checked: 3
+- fact: Admission requires B form, father's ID card, and four pictures.
+  ur: داخلہ کے لیے آپ کو بی فارم، والد صاحب کا شناختی کارڈ اور چار تصاویر چاہیے ہوں گی۔
+  en: For admission, you will need the B form, your father's ID card, and four pictures.
+  questions:
+  - داخلہ کے لیے کیا کیا چاہیے
+  - سکول میں داخلہ لینے کے لیے کون سے کاغذات چاہیے
+  - کیا بی فارم اور شناختی کارڈ چاہیے
+  checked: 3
