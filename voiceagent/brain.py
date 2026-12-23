@@ -59,6 +59,8 @@ ASKS = [(re.compile(a), re.compile(b, re.I)) for a, b in (
 NOINFO = re.compile(r"(معلومات|ذکر|تفصیل|بتایا).{0,18}(نہیں|دستیاب نہ)|not (mentioned|specified|provided|listed|stated)|no information|don.t have (that )?info")
 NEG = re.compile(r"\bnot?\b|only|closed|cannot|never|outside|once|unless|free|up to|minimum|within|between|\bto\b", re.I)
 BARE = re.compile("قیمت|پیسے|روپے|فیس|ریٹ|چارجز|خرچہ|ٹائم|وقت|دن|گھنٹے|دیر|لگ.*|ہوگ.*|ملے?|ملتا|ملتی|بتائیں|بتا|دیں|سکتا|اچھا|ٹھیک|صرف|بھی|کونسا|کونسی|اوکے|please|time|price|cost|fee|much|many|long|okay|tell|there|take|will|get")  # words that ask but do not say about what
+PROMISE = re.compile(r"گارنٹی|گارینٹی|ضمانت|وعدہ|\bguarantee|\bpromise|\bassure")
+WANTS = re.compile(PROMISE.pattern + r"|(پروپوزل|کوٹیشن) چاہیے|\b(send|want|need) (me )?(a|the) (proposal|quote|quotation)\b")  # not for the quick search
 SMALL = re.compile(r"سلام|شکریہ|مہربانی|کیسے ہ|کیسی ہ|کیا حال|ہیلو|ٹھیک|اچھا|نام کیا|کون بول|روبوٹ|thank|how are|hello|\bhi\b|good|okay|your name|robot|who (are|is) (you|this)|shukriya|theek")
 CLAIM = re.compile(r"(بک|کنفرم|منسوخ|طے|لکھ|درج)\s*(کر|ہو)\s*(دیا|دی|گیا|گئی|لیا|لی)|\b(is|has been|have) (booked|confirmed|cancelled|scheduled)", re.I)
 
@@ -97,7 +99,7 @@ class Agent:
         p = os.path.join(root, "config/answers", self.id + ".yaml"); by = {o["fact"]: o for o in yaml.safe_load(open(p, encoding="utf8"))} if os.path.exists(p) else {}
         self.cards = [by.get(f, {}) for _, f in self.kb.facts]  # prepared, reviewed answers
         self.kb.add_answers(self.cards); self.words = {w for x in self.kb.allw for w in x if is_urdu(w)}; self.learned = any(c_.get("questions") for c_ in self.cards)
-        self.pick_slot = None
+        self.pick_slot = None; self.last_near = (None, None)
         many = collections.Counter(norm(q) for c_ in self.cards for q in {norm(q): q for q in c_.get("questions", [])}.values())  # a question prepared for several facts is not clear: the model chooses
         self.quick = {(("ur" if is_urdu(q) else "en"), norm(q)): i for i, c_ in enumerate(self.cards) for q in c_.get("questions", []) if many[norm(q)] == 1}  # known question -> fact; repeats of a clear question need no model
         self.tz = zoneinfo.ZoneInfo(c.get("timezone", "Asia/Karachi")); self.now = lambda: dt.datetime.now(self.tz)
@@ -221,7 +223,8 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
             if handled: return
         known = None
         if self.picks(s, text):  # a large company: a quick look at the closest facts first
-            known = await self.pick(text); i = known if known is None or known >= 0 else None; i = self.pricing(text) if i is None and known != -2 else i
+            known = self.promise(text) if PROMISE.search(norm(text)) else None; known = await self.pick(text) if known is None else known; i = known if known is None or known >= 0 else None; i = self.pricing(text) if i is None and known != -2 else i
+            if i is None and known == -3 and not self.misheard(s, text): s.pending = "transfer?"; s.raw = "UNKNOWN"; s.sent = f"[Reply in {'Urdu' if l == 'ur' else 'English'}] {text}"; s.topics.append(text + " (not in knowledge)"); yield self.ph("unknown", l); return  # the model and the search both say no
             if i is not None and self.cards[i].get(l):
                 s.told.append(i); s.raw = f"ANSWER [{i + 1}] "; s.topics.append(text); yield Say(self.cards[i][l], l, f"card-{self.id}-{i}"); return
         async for a in self._model(s, text, l, ready, sure_unknown=known == -1): yield a
@@ -233,6 +236,7 @@ Company: {c['company']['en']}. You are {p['name']['en']} ({p['name'].get('ur', '
         if i is None and len(n.split()) >= 3 and not (s.told and CONTEXT.match(n)) and self.kb.embed and self.learned: 
             if s.memo[0] != n: s.memo = (n, self.kb.sure(text))
             i = s.memo[1]
+            if i is None and len(self.kb.facts) > 60 and not WANTS.search(n) and self.alone(s, text): i = self.near(text)[2]
             if re.search(r"(?<!کمپنی )(?<!آپ )(کا|کے) نام (کیا|بتا)", n): i = None  # somebody's name: only the model may decide
             if i is not None and any(q.search(n) and not v.search(self.kb.facts[i][1]) for q, v in ASKS): i = None
         return i if i is not None and self.cards[i].get(l) and i not in s.told else None
@@ -242,16 +246,29 @@ A fact also answers when it says no, gives a limit, or shows that the thing is o
 0 when the facts are only about a similar thing, or lack the detail asked for: a name, an amount, another city or country, something the company does not mention. 0 also when the caller wants a promise about their own case.
 If several fit, choose the one that answers most directly."""
 
+    def near(self, text):
+        """kb.ranked, kept for the question at hand: it is needed more than once."""
+        if self.last_near[0] != text: self.last_near = (text, self.kb.ranked(text))
+        return self.last_near[1]
+
+    def promise(self, text):
+        """"Can you guarantee it?" when the closest fact on that very thing says that nothing is guaranteed."""
+        if not PROMISE.search(norm(text)): return None
+        i = self.kb.traits(text)[0]; return i if re.search(r"not guarantee|no guarantee|cannot (guarantee|promise)", self.kb.facts[i][1], re.I) else None
+
     def picks(self, s, text): return len(self.kb.facts) > 60 and self.kb.embed and hasattr(self.llm, "slots") and len(norm(text).split()) >= 3 and self.alone(s, text)
 
     async def pick(self, text, n=6):
         """The one of the closest facts that answers, by a short question in its own model slot (the last one). -1: none does. -2: the caller wants something done."""
         if self.pick_slot is None: self.pick_slot = await self.llm.slots() - 1
-        near = await asyncio.to_thread(self.kb.search, text, n); y = self.PICK + (f"\nOutput 9 only if the caller asks for one of these actions: {'; '.join(t['description'] for t in self.tools.values())}" if self.tools else "")
+        near, top, _ = await asyncio.to_thread(self.near, text); near = near[:n]; y = self.PICK + (f"\nOutput 9 only if the caller asks for one of these actions: {'; '.join(t['description'] for t in self.tools.values())}" if self.tools else "")
         r = await self.llm.text([{"role": "system", "content": y}, {"role": "user", "content": f"Question: {text}\n" + "\n".join(f"{k + 1}. {self.kb.facts[i][1]}" for k, i in enumerate(near))}], slot=self.pick_slot, grammar=f"root ::= [0-{n}]" + (' | "9"' if self.tools else ""), max_tokens=2)
         if r == "9": return -2
         i = near[int(r) - 1] if r in map(str, range(1, n + 1)) else -1
+        if i < 0 and top is not None and top < self.FAR and not SMALL.search(norm(text)) and not HUMAN.search(norm(text)): return -3
         return -1 if i >= 0 and any(q.search(norm(text)) and not v.search(self.kb.facts[i][1]) for q, v in ASKS) else i
+
+    FAR = -4.0  # below this score no fact is even close
 
     def contact(self, n):
         """"What is your email / website?" when the company has exactly one."""

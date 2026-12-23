@@ -1,6 +1,6 @@
 """Company knowledge: one fact per line. Small sets go to the model whole; large sets are searched by meaning and by words."""
 import re, os, json, collections, math, numpy as np
-from .text import norm, numbers
+from .text import norm, numbers, is_urdu
 
 
 COMMON = set("کیا کی کے کا کو میں سے ہے ہیں ہو تو اور یہ وہ آپ ہم مجھے جی ہاں نہیں کب کتنے کتنی کتنا کون کہاں کیسے پر تک بھی نے ایک اگر لیے گا گی گے رہا رہی ہوں ہوتا ہوتی ہوتے کر کریں سکتا سکتی سکتے جائے جاتا جاتی چاہیے the and you your can how what when does is are for with".split())
@@ -36,7 +36,7 @@ class Knowledge:
 
     def add_answers(self, cards):
         """Prepared answers are searched too: an Urdu question matches the Urdu sentence better than the English fact."""
-        self.docs = [(i, t) for i, (h, f) in enumerate(self.facts) for t in [f"{h}. {f}", *(cards[i].get(l) for l in ("ur",) if cards[i].get(l)), *cards[i].get("questions", [])]]
+        self.cards = cards; self.docs = [(i, t) for i, (h, f) in enumerate(self.facts) for t in [f"{h}. {f}", *(cards[i].get(l) for l in ("ur",) if cards[i].get(l)), *cards[i].get("questions", [])]]
         self.isq = [k for i, (h, f) in enumerate(self.facts) for k in [False, *([False] if cards[i].get("ur") else []), *(True for _ in cards[i].get("questions", []))]]
         self.own = np.array([i for i, _ in self.docs]); self.vec = None; self.__dict__.pop("qvec", None); self.grams = [self._g(t) for _, t in self.docs]
         df = collections.Counter(g for s in self.grams for g in s); self.idf = {g: math.log(1 + len(self.docs) / c) for g, c in df.items()}; self.top = max(self.idf.values(), default=1); self.allg = [set() for _ in self.facts]; self.allw = [set() for _ in self.facts]
@@ -82,6 +82,15 @@ class Knowledge:
         if len(self.facts) > 60 and max(x[1], x[3]) < 0.015: return None  # a large company has many similar facts: let the model choose between close ones
         return i if not x[8] and float(np.dot(self.w["w"], x[:8]) + self.w["b"]) > self.w["at"] else None
 
+    def ranked(self, q, k=6, near=10):
+        """The closest facts, the score of the best one; and the fact on which two independent searches clearly agree (or None)."""
+        c = self.search(q, near); rank = getattr(self.embed, "rank", None)
+        if not rank: return c[:k], None, None
+        l = "ur" if is_urdu(q) else "en"; s = rank(q, [f"{self.facts[i][1]} {self.cards[i].get(l, '')}" for i in c]); o = np.argsort(-s); i, x = self.traits(q)
+        sure = c[o[0]] if c[o[0]] == i and not x[8] and s[o[0]] > self.CLEAR[0] and (len(c) < 2 or s[o[0]] - s[o[1]] > self.CLEAR[1]) else None
+        keep = {c[j] for j in o[:k]}; return [i for i in c if i in keep], float(s[o[0]]), sure
+    CLEAR = (-3.0, 1.0)  # score of the best fact, and its lead over the next one
+
     def block(self, ids):
         if len(self.facts) > 60 and len(ids) == len(self.facts):  # many facts: each heading once, so that everything fits in the model's memory
             out, h = [], None
@@ -92,12 +101,25 @@ class Knowledge:
         return "\n".join(f"[{i + 1}] {self.facts[i][0]}: {self.facts[i][1]}" for i in ids)
 
 
+class Ranker:
+    """Reads the question together with each fact and scores how well it answers (mMiniLM, Apache 2.0). About 0.15 s for ten facts."""
+    def __init__(self, d, threads=2):
+        import onnxruntime as ort; from tokenizers import Tokenizer
+        self.t = Tokenizer.from_file(d + "/tokenizer.json"); self.t.enable_truncation(160); self.t.enable_padding(pad_id=1, pad_token="<pad>")
+        o = ort.SessionOptions(); o.intra_op_num_threads = threads; self.s = ort.InferenceSession(d + "/model.onnx", o, providers=["CPUExecutionProvider"]); self.names = {i.name for i in self.s.get_inputs()}
+
+    def __call__(self, q, texts):
+        e = self.t.encode_batch([(q, t) for t in texts]); ids = np.array([x.ids for x in e], "i8")
+        f = {"input_ids": ids, "attention_mask": np.array([x.attention_mask for x in e], "i8"), "token_type_ids": np.zeros_like(ids)}
+        return self.s.run(None, {k: v for k, v in f.items() if k in self.names})[0][:, 0]
+
+
 class Embedder:
     def __init__(self, d, threads=2):
         import onnxruntime as ort; from tokenizers import Tokenizer
         self.t = Tokenizer.from_file(d + "/tokenizer.json"); self.t.enable_truncation(256); self.t.enable_padding(pad_id=1, pad_token="<pad>")
         o = ort.SessionOptions(); o.intra_op_num_threads = threads; self.s = ort.InferenceSession(d + "/model.onnx", o, providers=["CPUExecutionProvider"])
-        self.names = {i.name for i in self.s.get_inputs()}
+        self.names = {i.name for i in self.s.get_inputs()}; r = os.path.join(os.path.dirname(d.rstrip("/")), "rank"); self.rank = Ranker(r, threads) if os.path.exists(r + "/model.onnx") else None
 
     def __call__(self, texts):
         out = []
