@@ -77,14 +77,15 @@ class Native:
         o = ort.SessionOptions(); o.intra_op_num_threads = threads; ses = lambda f: ort.InferenceSession(f"{models}/{f}", o, providers=["CPUExecutionProvider"])
         if "v" not in self.core: self.core["v"] = ses("vocos22.onnx")
         self.lang, self.name, self.pace, self.cfg = lang, name, pace, f"{pace}"; self.m = ses(f"{name}/matcha_tts.onnx"); self.ids = json.load(open(f"{models}/{name}/vocab.json", encoding="utf8"))
+        f = f"{os.path.dirname(VOICES)}/marks_{name}.txt"; self.marks = dict(l.rstrip("\n").split("\t") for l in open(f, encoding="utf8") if "\t" in l) if os.path.exists(f) else {}  # words it misreads, with vowel marks
 
     def read(self, text):
-        t = re.sub("[A-Za-z][A-Za-z']*", lambda m: urdu_letters(m[0]), text); t = re.sub(r"\s+", " ", t).strip(); return t + ("" if t[-1:] in "۔؟!،" else "۔")
+        t = re.sub("[A-Za-z][A-Za-z']*", lambda m: urdu_letters(m[0]), text); t = re.sub("[آ-ےئؤأۂۃ\u0610-\u065f\u0670]+", lambda m: self.marks.get(m[0], m[0]), t); t = re.sub(r"\s+", " ", t).strip(); return t + ("" if t[-1:] in "۔؟!،" else "۔")
 
     def say(self, text):
         t = self.read(text)
         x = np.zeros((1, 2 * len(t) + 1), "i8"); x[0, 1::2] = [self.ids.get(c, self.ids[" "]) for c in t]
-        mel, n = self.m.run(None, {"x": x, "x_lengths": np.array([x.shape[1]], "i8"), "scales": np.array([0.667, self.pace], "f4")})
+        mel, n = self.m.run(None, {"x": x, "x_lengths": np.array([x.shape[1]], "i8"), "scales": np.array([0.3, self.pace], "f4")})
         g, a, b = self.core["v"].run(None, {"mels": mel[:, :, :int(n[0])]}); f = np.fft.irfft((g * (a + 1j * b))[0], axis=0).T; N, H = 1024, 256; w = np.hanning(N + 1)[:-1]
         y, z = np.zeros(N + H * (len(f) - 1)), np.zeros(N + H * (len(f) - 1))
         for i, k in enumerate(f): y[i * H:i * H + N] += k * w; z[i * H:i * H + N] += w * w

@@ -1,0 +1,4 @@
+# Words the voice noor misreads, written with vowel marks so that it says them right. Found by listening with a sound-level recognizer
+السلام	السلامُ
+علیکم	عَلَیکُم
+سوری	سوَری
