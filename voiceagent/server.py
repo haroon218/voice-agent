@@ -45,7 +45,9 @@ class App:
                 t += [x if not (a.man and l == "ur") else male(x) for x in C_.FILL[l]]
                 for x in t: a.engine.tts.record(x, l); n += 1
         for a in self.agents.values(): a.kb.search("hello", 1)  # loads the search model, so the first caller does not wait for it
-        import numpy as np
+        import numpy as np; from .brain import Session
+        for a in self.agents.values():  # the word lists load at the first question (several seconds): ask one now
+            for l, q in (("ur", "آپ کا آفس کہاں ہے"), ("en", "where is your office")): a.instant(Session("warm"), q, l)
         for a in self.agents.values():  # first use of a recognizer is slow, so use both now
             for l in a.c["languages"]: self.stt(np.asarray(a.engine.tts(a.c["greeting"][l], l))[:48000], None, tuple(a.c["languages"]))
         log.info("%d sentences ready", n)
