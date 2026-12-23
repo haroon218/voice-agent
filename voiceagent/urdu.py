@@ -37,11 +37,11 @@ def guess(w):
 
 
 COMMON = {"گیا", "گئی", "گئے", "والا", "والی", "والے", "نامہ", "خانہ", "دار", "گاہ", "کیا", "ہوں", "رہا", "رہی", "رہے"}
-GLUE = ("گیا", "گئی", "گئے", "گا", "گی", "گے", "جائے", "جاتا", "جاتی", "رہا", "رہی", "رہے", "دیا", "دیں", "دی")
+GLUE = ("گیا", "گئی", "گئے", "گا", "گی", "گے", "جائے", "جاتا", "جاتی", "رہا", "رہی", "رہے", "دیا", "دیں", "دی", "لیا", "لی", "لیں", "سکتا", "سکتی", "سکتے")
 def word(w):
     d = lexicon(); w = w.replace("ۓ", "ئے").translate({0x64a: "ی", 0x643: "ک", 0x647: "ہ", 0x649: "ی"})  # Arabic keyboards
-    for a in ("ہو", "کر"):  # ہوگیا، کردیا، کررہے: two words written as one
-        if w[:2] == a and w[2:] in GLUE and w not in ("ہوگا", "ہوگی", "ہوگے"): return d[a] + " " + d[w[2:]]
+    for a in ("ہو", "کر", "جا"):  # ہوگیا، کردیا، کررہے: two words written as one
+        if w[:2] == a and w[2:] in GLUE and w[2:] in d and w not in ("ہوگا", "ہوگی", "ہوگے", "جالی"): return d[a] + " " + d[w[2:]]
     if w in d: return d[w].replace("-", " ")
     b = re.sub("[\u0610-\u061a\u064b-\u065f\u0670]", "", w)
     if b in d: return d[b]
@@ -49,7 +49,7 @@ def word(w):
     for a, h in (("وں", "ों"), ("یں", "ें"), ("ز", "ज़")):  # plural of a listed word
         if b.endswith(a) and len(b) > 4 and b[:-len(a)] in d and not re.search("[ािीुूेैोौंँ]$", d[b[:-len(a)]]): return d[b[:-len(a)]] + h
     for k in range(len(b) - 3, 2, -1):  # two listed words written as one
-        if len(b) > 6 and b[:k] in d and b[k:] in COMMON: return d[b[:k]] + d[b[k:]]
+        if len(b) > 6 and b[:k] in d and b[k:] in COMMON and b[k:] in d: return d[b[:k]] + d[b[k:]]
     return guess(b)
 
 

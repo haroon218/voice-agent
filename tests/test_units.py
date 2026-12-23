@@ -106,3 +106,11 @@ def test_quote_prices():
 
 def test_saved_inquiry():
     s = Store(); assert s.save("a", "c1", "0300", "sales", {"name": "Ali"}) == 1 and s.requests("a")[0]["data"]["name"] == "Ali" and s.requests("b") == []
+
+
+def test_urdu_sounds():
+    from voiceagent.urdu import to_hindi, word, COMMON, GLUE, lexicon
+    assert all(w in lexicon() for w in COMMON) and all(w in lexicon() for w in GLUE)
+    assert to_hindi("ہی") == "ही" and to_hindi("سوری") == "सॉरी" and word("نوے") == "नव्वे" and word("ہوگیا") == "हो गया"
+    assert to_hindi("تصاویر چاہیے ہوں گی").endswith("होंगी") and to_hindi("میں وہاں ہوں گی").endswith("हूँगी")
+    assert to_hindi("انہوں نے") == "उन्हों ने" or to_hindi("انہوں نے") == "उन्होंने"
