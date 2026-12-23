@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Talk to the agent</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1c2621;--soft:#5d6b64;--line:#dbe1dd;--go:#0b7a4b;--stop:#b3261e;--me:#e4f1ea}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#eaf0ec;--soft:#9daba4;--line:#303a35;--go:#2f9e6c;--stop:#d9544c;--me:#1f3a2d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px;min-height:100vh;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0}label{display:block;color:var(--soft);font-size:14px;margin-bottom:4px}
+select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{font:600 17px system-ui,sans-serif;padding:14px;border:0;border-radius:10px;background:var(--go);color:#fff;cursor:pointer;width:100%}button.on{background:var(--stop)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#state{color:var(--soft);min-height:24px}#meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--go)}
+#log{display:flex;flex-direction:column;gap:8px;flex:1}.m{padding:10px 14px;border-radius:12px;max-width:85%;background:var(--card);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}.m.me{background:var(--me);align-self:flex-end}
+.m[dir=rtl]{font-size:18px;line-height:1.9}.m small{display:block;direction:ltr;color:var(--soft);font-size:12px}
+</style></head><body><main>
+<h1>Talk to the agent</h1>
+<div><label for="who">Company</label><select id="who"></select></div>
+<button id="b" disabled>Call</button>
+<div><div id="state" role="status">Loading companies…</div><div id="meter" aria-hidden="true"><i></i></div></div>
+<div id="log" aria-live="polite"></div>
+</main><script>
+const $=i=>document.getElementById(i),key=new URLSearchParams(location.search).get("key")||"",R=8000;let ws,ctx,mic,out,t0;
+// Phone sound both ways: 8 kHz, 16 bit. The browser runs at its own rate, so both worklets convert.
+const W=`class In extends AudioWorkletProcessor{constructor(){super();this.p=0;this.l=0;this.o=[]}process(i){const x=i[0][0];if(!x)return true;const s=sampleRate/${R};while(this.p<x.length){const k=Math.floor(this.p),a=k?x[k-1]:this.l,f=this.p-k;this.o.push(a+(x[k]-a)*f);this.p+=s}this.p-=x.length;this.l=x[x.length-1];while(this.o.length>=160){const f=this.o.splice(0,160),b=new Int16Array(160);for(let n=0;n<160;n++)b[n]=Math.max(-1,Math.min(1,f[n]))*32767;this.port.postMessage(b.buffer,[b.buffer])}return true}}
+class Out extends AudioWorkletProcessor{constructor(){super();this.q=[];this.p=0;this.a=0;this.b=0;this.go=false;this.port.onmessage=e=>{if(e.data==="clear"){this.q=[];this.go=false}else for(const v of new Int16Array(e.data))this.q.push(v/32768)}}process(_,o){const y=o[0][0],s=${R}/sampleRate;if(!this.go&&this.q.length>=${R*.06})this.go=true;for(let n=0;n<y.length;n++){this.p+=s;while(this.p>=1){this.p-=1;this.a=this.b;this.b=this.go&&this.q.length?this.q.shift():0}y[n]=this.a+(this.b-this.a)*this.p}if(!this.q.length)this.go=false;return true}}
+registerProcessor("in",In);registerProcessor("out",Out)`;
+const say=t=>$("state").textContent=t;
+function line(t,me,note){const d=document.createElement("div");d.className="m"+(me?" me":"");d.dir=/[\u0600-\u06ff]/.test(t)?"rtl":"ltr";d.textContent=t;if(note){const s=document.createElement("small");s.textContent=note;d.append(s)}$("log").append(d);d.scrollIntoView({block:"nearest"})}
+function end(t){if(ws){ws.onclose=ws.onmessage=null;ws.close();ws=null}mic&&mic.getTracks().forEach(x=>x.stop());mic=null;ctx&&ctx.close();ctx=null;$("meter").firstChild.style.width=0;$("b").textContent="Call";$("b").className="";$("b").disabled=$("who").disabled=false;say(t)}
+async function start(){
+ $("log").textContent="";$("b").disabled=$("who").disabled=true;say("Allow the microphone to start the call.");
+ if(!navigator.mediaDevices||!window.AudioWorkletNode)return end("The browser allows the microphone only on http://localhost or https://. Open the page that way.");
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){return end("No microphone: "+e.message+". Allow it in the browser and call again.")}
+ ctx=new AudioContext();await ctx.resume();await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([W],{type:"text/javascript"})));
+ const lp=()=>{const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=3500;return f},i=new AudioWorkletNode(ctx,"in"),a=lp(),b=lp();out=new AudioWorkletNode(ctx,"out",{outputChannelCount:[1]});
+ ctx.createMediaStreamSource(mic).connect(a).connect(i);out.connect(b).connect(ctx.destination);
+ ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/v1/stream"+(key?"?key="+encodeURIComponent(key):""));ws.binaryType="arraybuffer";
+ ws.onopen=()=>{ws.send(JSON.stringify({agent:$("who").value,encoding:"pcm16",rate:R}));$("b").textContent="End call";$("b").className="on";$("b").disabled=false;say("Connected. Speak any time, also while the agent is talking.")};
+ i.port.onmessage=e=>{if(ws&&ws.readyState===1)ws.send(e.data);let s=0;for(const v of new Int16Array(e.data))s+=v*v;$("meter").firstChild.style.width=Math.min(100,Math.sqrt(s/160)/60)+"%"};
+ ws.onmessage=e=>{if(typeof e.data!=="string")return out.port.postMessage(e.data);const m=JSON.parse(e.data);
+  if(m.type==="clear")out.port.postMessage("clear");else if(m.type==="caller")line(m.text,true,m.response_ms?"answer after "+(m.response_ms/1000).toFixed(1)+" s":"");else if(m.type==="agent")line(m.text);
+  else if(m.type==="transfer")end("The agent passed the call to a person. In this test nobody picks up.");else if(m.type==="hangup"||m.type==="end")setTimeout(()=>ws&&end("Call ended."),600);else if(m.type==="error")end(m.error)};
+ ws.onclose=()=>end("Call ended.")}
+$("b").onclick=()=>ws?end("Call ended."):start().catch(e=>end("Could not start: "+e.message));
+fetch("/v1/agents",{headers:key?{Authorization:"Bearer "+key}:{}}).then(async r=>{if(!r.ok)throw Error((await r.json()).error);return r.json()}).then(L=>{for(const a of L){const o=document.createElement("option");o.value=a.id;o.textContent=a.name;$("who").append(o)}$("b").disabled=!L.length;say(L.length?"Ready.":"No company is set up yet.")}).catch(e=>say("Cannot load companies: "+e.message+(key?"":". If the server uses keys, add ?key=... to the address.")));
+</script></body></html>

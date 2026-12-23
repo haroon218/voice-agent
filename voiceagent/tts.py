@@ -3,7 +3,7 @@ import json, unicodedata, re, threading, functools, numpy as np, onnxruntime as 
 from piper_tts import PiperVoice, SynthesisConfig
 from .text import speakable
 from .audio import resample
-from .urdu import to_hindi
+from .urdu import to_hindi, urdu_letters
 
 EN2UR = [("ɚ", "ər"), ("ɝ", "ər"), ("ɜː", "əː"), ("ɜ", "ə"), ("θ", "t̪"), ("ð", "d̪"), ("w", "ʋ"), ("ɹ", "r"), ("ʌ", "ə"), ("ɾ", "t"), ("ᵻ", "ɪ"), ("ɐ", "ə"), ("ɔː", "ɔː"), ("ɡ", "ɡ"), ("æ", "ɛ")]
 
@@ -69,7 +69,34 @@ class Blend:
         return y[max(0, loud[0] - 900):loud[-1] + 3000] if len(loud) else y  # no silence before the first word
 
 
-def make_voice(models, name, lang, **syn): return Blend(models, name, lang) if os.path.exists(f"{VOICES}/{name}.npz") else Voice(models, name, lang, **{**SYN, **syn})
+class Native:
+    """A voice trained on Urdu speech, reading Urdu letters directly (Matcha-TTS by AhsanTalal, Apache 2.0): noor (female), bilal (male). Urdu only."""
+    rate = 22050; core = {}
+
+    def __init__(self, models, name, lang, threads=2, pace=0.93, **_):
+        o = ort.SessionOptions(); o.intra_op_num_threads = threads; ses = lambda f: ort.InferenceSession(f"{models}/{f}", o, providers=["CPUExecutionProvider"])
+        if "v" not in self.core: self.core["v"] = ses("vocos22.onnx")
+        self.lang, self.name, self.pace, self.cfg = lang, name, pace, f"{pace}"; self.m = ses(f"{name}/matcha_tts.onnx"); self.ids = json.load(open(f"{models}/{name}/vocab.json", encoding="utf8"))
+
+    def read(self, text):
+        t = re.sub("[A-Za-z][A-Za-z']*", lambda m: urdu_letters(m[0]), text); t = re.sub(r"\s+", " ", t).strip(); return t + ("" if t[-1:] in "۔؟!،" else "۔")
+
+    def say(self, text):
+        t = self.read(text)
+        x = np.zeros((1, 2 * len(t) + 1), "i8"); x[0, 1::2] = [self.ids.get(c, self.ids[" "]) for c in t]
+        mel, n = self.m.run(None, {"x": x, "x_lengths": np.array([x.shape[1]], "i8"), "scales": np.array([0.667, self.pace], "f4")})
+        g, a, b = self.core["v"].run(None, {"mels": mel[:, :, :int(n[0])]}); f = np.fft.irfft((g * (a + 1j * b))[0], axis=0).T; N, H = 1024, 256; w = np.hanning(N + 1)[:-1]
+        y, z = np.zeros(N + H * (len(f) - 1)), np.zeros(N + H * (len(f) - 1))
+        for i, k in enumerate(f): y[i * H:i * H + N] += k * w; z[i * H:i * H + N] += w * w
+        y = (y / np.maximum(z, 1e-3))[N // 2:-N // 2].astype("f4"); loud = np.flatnonzero(np.abs(y) > 0.01)
+        return y[max(0, loud[0] - 450):loud[-1] + 1500] if len(loud) else y
+
+
+def make_voice(models, name, lang, **syn):
+    if os.path.exists(f"{models}/{name}/matcha_tts.onnx"):
+        if lang != "ur": raise SystemExit(f"The voice {name} speaks only Urdu; choose sana, hina or omar for English")
+        return Native(models, name, lang)
+    return Blend(models, name, lang) if os.path.exists(f"{VOICES}/{name}.npz") else Voice(models, name, lang, **{**SYN, **syn})
 
 
 class TTS:
@@ -82,7 +109,7 @@ class TTS:
         self.cached = functools.lru_cache(512)(self._say)
 
     def _file(self, text, lang):
-        import hashlib; v = self.voices[lang]; t = speakable(text, lang, self.lex[lang]); k = f"{v.name}|{v.cfg}|{to_hindi(t) if lang == 'ur' else t}"; return f"{self.keep}/{hashlib.sha1(k.encode()).hexdigest()}.npy"
+        import hashlib; v = self.voices[lang]; t = speakable(text, lang, self.lex[lang]); k = f"{v.name}|{v.cfg}|{v.read(t) if isinstance(v, Native) else to_hindi(t) if lang == 'ur' else t}"; return f"{self.keep}/{hashlib.sha1(k.encode()).hexdigest()}.npy"
 
     def record(self, text, lang):
         """Keep a fixed sentence on disk, so a restart does not speak it all again."""

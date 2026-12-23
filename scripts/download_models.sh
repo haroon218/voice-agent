@@ -13,6 +13,9 @@ get rank/model.onnx cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/main/onnx
 get rank/tokenizer.json cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/main/tokenizer.json
 mkdir -p models/supertonic; for f in duration_predictor.onnx text_encoder.onnx vector_estimator.onnx vocoder.onnx tts.json unicode_indexer.json; do get supertonic/$f Supertone/supertonic-3/resolve/main/onnx/$f; done
 get supertonic/LICENSE Supertone/supertonic-3/resolve/main/LICENSE
+mkdir -p models/noor models/bilal  # voices trained on Urdu speech, Apache 2.0, and their vocoder, Apache 2.0
+for f in matcha_tts.onnx vocab.json; do get noor/$f AhsanTalal/urdu-matcha-tts-female/resolve/main/$f; get bilal/$f AhsanTalal/urdu-matcha-tts/resolve/main/$f; done
+get vocos22.onnx BSC-LT/vocos-mel-22khz/resolve/main/mel_spec_22khz_univ.onnx
 # Lighter fallback voices, also used as callers in the tests
 V=rhasspy/piper-voices/resolve/main
 for v in ur/ur_PK/aegis_female ur/ur_PK/fasih en/en_US/kristin en/en_US/norman; do

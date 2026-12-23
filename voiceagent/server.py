@@ -17,10 +17,13 @@ class App:
         self.cfg = cfg; M = os.path.join(ROOT, "models"); self.store = Store(os.path.join(ROOT, cfg.get("database", "data/calls.db"))); self.meta, self.wait = {}, {}
         self.llm = LLM(cfg["llm"]["url"]); self.agents = {}; self.live = {}; self.engines = {}; self.stt = STT(M, **cfg.get("stt", {}))
         for f in sorted(glob.glob(os.path.join(ROOT, "config/agents/*.yaml"))):
+            only = os.environ.get("VOICE_ONLY", "").split()  # start only these companies
+            if only and os.path.basename(f)[:-5] not in only: continue
             a = Agent(f, self.store, self.llm, self.embed, ROOT); self.agents[a.id] = a
             k = (a.c["voices"]["ur"], a.c["voices"]["en"])
             if k not in self.engines: self.engines[k] = Engine(self.stt, TTS(M, *k, [os.path.join(ROOT, "config/lexicon.yaml")], keep=os.path.join(ROOT, "data/speech")))
             a.engine = self.engines[k]
+        if not self.agents: raise SystemExit("No company found in config/agents" + (f" named {os.environ['VOICE_ONLY']}" if os.environ.get("VOICE_ONLY") else ""))
         s = next(iter(self.engines.values())).slots; s.extend(range(cfg["llm"].get("slots", 4)))
         for e in self.engines.values(): e.slots = s
 
@@ -47,7 +50,7 @@ class App:
             for l in a.c["languages"]: self.stt(np.asarray(a.engine.tts(a.c["greeting"][l], l))[:48000], None, tuple(a.c["languages"]))
         log.info("%d sentences ready", n)
 
-    def agent_for(self, m): return self.agents.get(m.get("agent")) or next((a for a in self.agents.values() if str(m.get("to")) in map(str, a.c.get("numbers", []))), None) or self.agents[self.cfg["default_agent"]]
+    def agent_for(self, m): return self.agents.get(m.get("agent")) or next((a for a in self.agents.values() if str(m.get("to")) in map(str, a.c.get("numbers", []))), None) or self.agents.get(self.cfg.get("default_agent")) or next(iter(self.agents.values()))
     def put_meta(self, k, m): self.meta[k] = m; self.wait.setdefault(k, asyncio.Event()).set()
     async def wait_meta(self, k):
         try: await asyncio.wait_for(self.wait.setdefault(k, asyncio.Event()).wait(), 1.0)
@@ -76,13 +79,19 @@ def web_app(app):
     @web.middleware
     async def auth(q, handler):
         q["tenant"] = None
-        if q.path != "/health" and keys:
+        o = q.headers.get("Origin", "")
+        if o and o.split("://")[-1] != q.host: return web.json_response({"error": "wrong origin"}, status=403)  # no other web page may use a visitor's server
+        if q.path not in ("/", "/health") and keys:
             k = q.headers.get("Authorization", "").removeprefix("Bearer ") or q.query.get("key", ""); q["tenant"] = next((t for x, t in keys.items() if hmac.compare_digest(x.encode(), k.encode())), "")
             if not q["tenant"]: return web.json_response({"error": "invalid key"}, status=401)
         return await handler(q)
     def mine(q, a): return a and (q["tenant"] in (None, "*", a.tenant))
     @r.get("/health")
     async def health(q): return web.json_response({"ok": True, "live_calls": len(app.live), "agents": len(app.agents)})
+    @r.get("/")  # a page to talk to the agents from the browser
+    async def page(q): return web.FileResponse(os.path.join(os.path.dirname(__file__), "page.html"))
+    @r.get("/v1/agents")
+    async def agents(q): return web.json_response([{"id": a.id, "name": a.c["company"]["en"]} for a in app.agents.values() if mine(q, a)])
     @r.get("/v1/stream")
     async def stream(q):
         ws = web.WebSocketResponse(heartbeat=20); await ws.prepare(q); m = json.loads((await ws.receive()).data); a = app.agent_for(m)
@@ -136,7 +145,7 @@ async def main():
         if await app.llm.slot(0, "restore", a.saved): continue
         await app.llm.text([{"role": "system", "content": a.system}, {"role": "user", "content": "["}], slot=0, max_tokens=1, wait=900); await app.llm.slot(0, "save", a.saved)
     for e in app.engines.values(): e.loaded = {}
-    run = web.AppRunner(web_app(app)); await run.setup(); await web.TCPSite(run, cfg.get("host", "127.0.0.1"), cfg.get("port", 8080)).start()
+    run = web.AppRunner(web_app(app)); await run.setup(); await web.TCPSite(run, os.environ.get("VOICE_HOST") or cfg.get("host", "127.0.0.1"), cfg.get("port", 8080)).start()
     a = cfg.get("audiosocket", {}); await audiosocket.serve(app, a.get("host", "127.0.0.1"), a.get("port", 9092))
     if cfg.get("ari"): asyncio.create_task(ari.ARI(app, **{k: os.path.expandvars(v) if isinstance(v, str) else v for k, v in cfg["ari"].items()}).run())
     log.info("READY"); await asyncio.Event().wait()
